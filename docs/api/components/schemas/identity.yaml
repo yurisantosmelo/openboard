@@ -1,0 +1,71 @@
+SignInRequest:
+  type: object
+  required:
+  - username
+  - password
+  properties:
+    username:
+      type: string
+      example: gabriel
+    password:
+      type: string
+      format: password
+ChangePasswordRequest:
+  type: object
+  required:
+  - current_password
+  - new_password
+  properties:
+    current_password:
+      type: string
+      format: password
+    new_password:
+      type: string
+      format: password
+      minLength: 12
+      maxLength: 128
+User:
+  type: object
+  required:
+  - id
+  - username
+  - name
+  - is_administrator
+  - must_change_password
+  - deactivated_at
+  - created_at
+  properties:
+    id:
+      type: string
+      format: uuid
+    username:
+      type: string
+      pattern: ^[a-z0-9._-]{3,32}$
+      example: gabriel
+    name:
+      type: string
+      example: Gabriel Souza
+    is_administrator:
+      type: boolean
+      description: Whether the User is the Instance Administrator.
+    must_change_password:
+      type: boolean
+      description: Whether a Temporary Password is pending.
+    deactivated_at:
+      type:
+      - string
+      - 'null'
+      format: date-time
+    created_at:
+      type: string
+      format: date-time
+IssuedTemporaryPassword:
+  allOf:
+  - $ref: '#/User'
+  - type: object
+    required:
+    - temporary_password
+    properties:
+      temporary_password:
+        type: string
+        description: Generated Temporary Password shown once.

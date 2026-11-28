@@ -1,0 +1,90 @@
+PasswordChangeRequired:
+  description: The signed-in User must change a pending Temporary Password first.
+  content:
+    application/problem+json:
+      schema:
+        $ref: ./schemas/common.yaml#/Problem
+      example:
+        type: https://openboard.dev/problems/password-change-required
+        title: Password change required
+        status: 403
+InvalidPage:
+  description: '`page` or `page_size` is out of range.'
+  content:
+    application/problem+json:
+      schema:
+        $ref: ./schemas/common.yaml#/Problem
+      example:
+        type: https://openboard.dev/problems/validation-error
+        title: Validation failed
+        status: 422
+        errors:
+        - field: page_size
+          code: invalid
+          message: page_size must be a whole number from 1 to 100
+Unauthenticated:
+  description: No valid session. Sign in again.
+  content:
+    application/problem+json:
+      schema:
+        $ref: ./schemas/common.yaml#/Problem
+      example:
+        type: https://openboard.dev/problems/unauthenticated
+        title: Not signed in
+        status: 401
+        instance: /api/v1/users/me
+MalformedRequest:
+  description: The request body is not valid JSON for this operation.
+  content:
+    application/problem+json:
+      schema:
+        $ref: ./schemas/common.yaml#/Problem
+UnsupportedMediaType:
+  description: The request body is not sent as application/json.
+  content:
+    application/problem+json:
+      schema:
+        $ref: ./schemas/common.yaml#/Problem
+CrossOriginRequest:
+  description: A cross-origin browser request tried to change state.
+  content:
+    application/problem+json:
+      schema:
+        $ref: ./schemas/common.yaml#/Problem
+MethodNotAllowed:
+  description: The path exists but does not accept this method. See the Allow header.
+  headers:
+    Allow:
+      schema:
+        type: string
+      example: GET, HEAD
+  content:
+    application/problem+json:
+      schema:
+        $ref: ./schemas/common.yaml#/Problem
+ForbiddenOrPasswordChange:
+  description: Not allowed (`forbidden`), pending Temporary Password (`password-change-required`), or
+    cross-origin request (`cross-origin-request`).
+  content:
+    application/problem+json:
+      schema:
+        $ref: ./schemas/common.yaml#/Problem
+NotFound:
+  description: Resource does not exist, is in Pending Deletion, or cannot be seen by the signed-in User.
+  content:
+    application/problem+json:
+      schema:
+        $ref: ./schemas/common.yaml#/Problem
+Conflict:
+  description: Domain conflict (duplicate name, read-only Archived resource, forbidden Status transition,
+    overlapping Era, or last active Workspace invariant).
+  content:
+    application/problem+json:
+      schema:
+        $ref: ./schemas/common.yaml#/Problem
+ValidationError:
+  description: Request parameters or body failed validation.
+  content:
+    application/problem+json:
+      schema:
+        $ref: ./schemas/common.yaml#/Problem

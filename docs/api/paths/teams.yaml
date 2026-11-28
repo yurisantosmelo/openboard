@@ -1,0 +1,306 @@
+workspace_teams:
+  get:
+    tags:
+    - teams
+    operationId: listWorkspaceTeams
+    summary: List Teams of a Workspace
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkspaceId
+    responses:
+      '200':
+        description: Teams of the Workspace.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/projects.yaml#/Team
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/PasswordChangeRequired
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+  post:
+    tags:
+    - teams
+    operationId: createWorkspaceTeam
+    summary: Create a Team in a Workspace
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkspaceId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/TeamNameRequest
+    responses:
+      '201':
+        description: Created Team.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/projects.yaml#/Team
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+workspace_team_by_id:
+  patch:
+    tags:
+    - teams
+    operationId: renameWorkspaceTeam
+    summary: Rename a Workspace Team
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkspaceId
+    - $ref: ../components/parameters.yaml#/TeamId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/TeamNameRequest
+    responses:
+      '200':
+        description: Renamed Team.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/projects.yaml#/Team
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+  delete:
+    tags:
+    - teams
+    operationId: deleteWorkspaceTeam
+    summary: Delete a Workspace Team
+    description: Removes the Team, its Team Assignments and its Project Team associations without deleting
+      Projects.
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkspaceId
+    - $ref: ../components/parameters.yaml#/TeamId
+    responses:
+      '204':
+        description: Team deleted.
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+workspace_team_assignments:
+  get:
+    tags:
+    - teams
+    operationId: listTeamAssignments
+    summary: List Team Assignments
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkspaceId
+    - $ref: ../components/parameters.yaml#/TeamId
+    responses:
+      '200':
+        description: Users assigned to the Team.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/projects.yaml#/TeamAssignment
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/PasswordChangeRequired
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+  post:
+    tags:
+    - teams
+    operationId: addTeamAssignment
+    summary: Assign a User to a Team
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkspaceId
+    - $ref: ../components/parameters.yaml#/TeamId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/AddTeamAssignmentRequest
+    responses:
+      '201':
+        description: Team Assignment created.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/projects.yaml#/TeamAssignment
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+workspace_team_assignment_by_user:
+  delete:
+    tags:
+    - teams
+    operationId: removeTeamAssignment
+    summary: Remove a User from a Team
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkspaceId
+    - $ref: ../components/parameters.yaml#/TeamId
+    - $ref: ../components/parameters.yaml#/UserId
+    responses:
+      '204':
+        description: Team Assignment removed.
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+project_teams:
+  get:
+    tags:
+    - teams
+    operationId: listProjectTeams
+    summary: List Teams associated with a Project
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    responses:
+      '200':
+        description: Teams associated with the Project.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/projects.yaml#/Team
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/PasswordChangeRequired
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+  post:
+    tags:
+    - teams
+    operationId: addProjectTeam
+    summary: Associate a Workspace Team with a Project
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/AddProjectTeamRequest
+    responses:
+      '201':
+        description: Project Team associated.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/projects.yaml#/Team
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+project_team_by_id:
+  delete:
+    tags:
+    - teams
+    operationId: removeProjectTeam
+    summary: Dissociate a Team from a Project
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    - $ref: ../components/parameters.yaml#/TeamId
+    responses:
+      '204':
+        description: Project Team removed.
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict

@@ -1,0 +1,361 @@
+project_work_items:
+  get:
+    tags:
+    - work-items
+    operationId: listWorkItems
+    summary: List Work Items of a Project
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    - name: status_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    - name: work_item_type_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    - name: priority
+      in: query
+      schema:
+        $ref: ../components/schemas/work.yaml#/Priority
+    - name: assignee_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    - name: era_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    - name: module_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    - name: label_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+    - name: search
+      in: query
+      description: Case-insensitive text search across Work Item title and description.
+      schema:
+        type: string
+        maxLength: 200
+    - name: due_after
+      in: query
+      description: Include Work Items with due_date on or after this YYYY-MM-DD date.
+      schema:
+        type: string
+        format: date
+    - name: due_before
+      in: query
+      description: Include Work Items with due_date on or before this YYYY-MM-DD date.
+      schema:
+        type: string
+        format: date
+    - name: sort_by
+      in: query
+      description: Field used to sort Work Items.
+      schema:
+        type: string
+        enum:
+        - position
+        - created_at
+        - updated_at
+        - priority
+        - title
+        - due_date
+        default: position
+    - name: sort_order
+      in: query
+      description: Sort direction (`asc` or `desc`).
+      schema:
+        type: string
+        enum:
+        - asc
+        - desc
+    - $ref: ../components/parameters.yaml#/Page
+    - $ref: ../components/parameters.yaml#/PageSize
+    responses:
+      '200':
+        description: One page of Work Items.
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/Page
+              - type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/work.yaml#/WorkItem
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/PasswordChangeRequired
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+  post:
+    tags:
+    - work-items
+    operationId: createWorkItem
+    summary: Create a Work Item in a Project
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/work.yaml#/CreateWorkItemRequest
+    responses:
+      '201':
+        description: Created Work Item.
+        headers:
+          Location:
+            description: The created Work Item.
+            schema:
+              type: string
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/WorkItem
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+work_item_by_id:
+  get:
+    tags:
+    - work-items
+    operationId: getWorkItem
+    summary: Get a Work Item
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    responses:
+      '200':
+        description: The Work Item.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/WorkItem
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/PasswordChangeRequired
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+  patch:
+    tags:
+    - work-items
+    operationId: updateWorkItem
+    summary: Update a Work Item
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/work.yaml#/UpdateWorkItemRequest
+    responses:
+      '200':
+        description: Updated Work Item.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/WorkItem
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+  delete:
+    tags:
+    - work-items
+    operationId: deleteWorkItem
+    summary: Permanently delete a Work Item
+    description: Deleting a Work Item is immediate and final; Children lose their Parent and Links are
+      removed.
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    responses:
+      '204':
+        description: Work Item deleted.
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+work_item_transitions:
+  post:
+    tags:
+    - work-items
+    operationId: transitionWorkItem
+    summary: Transition a Work Item to another Status
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/work.yaml#/TransitionWorkItemRequest
+    responses:
+      '200':
+        description: Work Item in its new Status.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/WorkItem
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+work_item_links:
+  get:
+    tags:
+    - links
+    operationId: listWorkItemLinks
+    summary: List Links of a Work Item
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    responses:
+      '200':
+        description: Links involving the Work Item.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/work.yaml#/WorkItemLink
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/PasswordChangeRequired
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+  post:
+    tags:
+    - links
+    operationId: createWorkItemLink
+    summary: Create a Link between two Work Items
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/work.yaml#/CreateWorkItemLinkRequest
+    responses:
+      '201':
+        description: Created Link.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/WorkItemLink
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+work_item_link_by_id:
+  delete:
+    tags:
+    - links
+    operationId: deleteWorkItemLink
+    summary: Delete a Work Item Link
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    - name: link_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    responses:
+      '204':
+        description: Link deleted.
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict

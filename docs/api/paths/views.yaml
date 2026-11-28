@@ -1,0 +1,149 @@
+project_views:
+  get:
+    tags:
+    - views
+    operationId: listProjectViews
+    summary: List Saved Views of a Project
+    description: Returns Shared Views of the Project plus Personal Views created by the signed-in User.
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    responses:
+      '200':
+        description: Visible Views of the Project.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/work.yaml#/View
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/PasswordChangeRequired
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+  post:
+    tags:
+    - views
+    operationId: createProjectView
+    summary: Create a Personal View in a Project
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/work.yaml#/CreateViewRequest
+    responses:
+      '201':
+        description: Created View.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/View
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+project_view_by_id:
+  get:
+    tags:
+    - views
+    operationId: getProjectView
+    summary: Get a Saved View
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    - $ref: ../components/parameters.yaml#/ViewId
+    responses:
+      '200':
+        description: The Saved View.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/View
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/PasswordChangeRequired
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+  patch:
+    tags:
+    - views
+    operationId: updateProjectView
+    summary: Update a Saved View
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    - $ref: ../components/parameters.yaml#/ViewId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/work.yaml#/UpdateViewRequest
+    responses:
+      '200':
+        description: Updated View.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/View
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+  delete:
+    tags:
+    - views
+    operationId: deleteProjectView
+    summary: Delete a Saved View
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    - $ref: ../components/parameters.yaml#/ViewId
+    responses:
+      '204':
+        description: View deleted.
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict

@@ -1,0 +1,276 @@
+projects:
+  get:
+    tags:
+    - projects
+    operationId: listProjects
+    summary: List Projects of a Workspace
+    description: |
+      Lists active Projects inside a Workspace ordered by name. Pass `include_archived=true`
+      to include Archived Projects, or `pending_deletion=true` (Organization Owners and
+      Administrators) to list Projects in Pending Deletion.
+    parameters:
+    - name: workspace_id
+      in: query
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - $ref: ../components/parameters.yaml#/IncludeArchived
+    - $ref: ../components/parameters.yaml#/PendingDeletion
+    - $ref: ../components/parameters.yaml#/Page
+    - $ref: ../components/parameters.yaml#/PageSize
+    responses:
+      '200':
+        description: One page of Projects.
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/Page
+              - type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/projects.yaml#/Project
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+  post:
+    tags:
+    - projects
+    operationId: createProject
+    summary: Create a Project
+    description: |
+      Creates a Project in a Workspace and seeds its default Statuses, Work Item Types and
+      hierarchy. Only Workspace Owners (including Organization Owners and Administrators) can create Projects.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/CreateProjectRequest
+    responses:
+      '201':
+        description: Project created.
+        headers:
+          Location:
+            description: The created Project.
+            schema:
+              type: string
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/projects.yaml#/Project
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+project_by_id:
+  get:
+    tags:
+    - projects
+    operationId: getProject
+    summary: Get a Project
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    responses:
+      '200':
+        description: The Project.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/projects.yaml#/Project
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/PasswordChangeRequired
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+  patch:
+    tags:
+    - projects
+    operationId: updateProject
+    summary: Rename a Project
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/UpdateProjectRequest
+    responses:
+      '200':
+        description: Updated Project.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/projects.yaml#/Project
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+  delete:
+    tags:
+    - projects
+    operationId: deleteProject
+    summary: Place a Project into Pending Deletion
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    responses:
+      '204':
+        description: Project placed in Pending Deletion.
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+project_move:
+  post:
+    tags:
+    - projects
+    operationId: moveProject
+    summary: Move a Project to another Workspace in the same Organization
+    description: Moves the Project and its content to another active Workspace of the same Organization,
+      dropping its Project Teams.
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/MoveProjectRequest
+    responses:
+      '200':
+        description: Moved Project.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/projects.yaml#/Project
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+project_archive:
+  post:
+    tags:
+    - projects
+    operationId: archiveProject
+    summary: Archive a Project
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    responses:
+      '200':
+        description: Archived Project.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/projects.yaml#/Project
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+project_unarchive:
+  post:
+    tags:
+    - projects
+    operationId: unarchiveProject
+    summary: Restore an Archived Project
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    responses:
+      '200':
+        description: Active Project.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/projects.yaml#/Project
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+project_restore:
+  post:
+    tags:
+    - projects
+    operationId: restoreProject
+    summary: Restore a Project from Pending Deletion
+    description: Restores a Pending Deletion Project within its grace period. Organization Owners and
+      Administrators only.
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    responses:
+      '200':
+        description: Restored Project.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/projects.yaml#/Project
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed

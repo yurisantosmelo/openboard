@@ -1,0 +1,755 @@
+Priority:
+  type: string
+  enum:
+  - urgent
+  - high
+  - medium
+  - low
+  - none
+CreateWorkItemRequest:
+  type: object
+  required:
+  - work_item_type_id
+  - title
+  properties:
+    work_item_type_id:
+      type: string
+      format: uuid
+    status_id:
+      type:
+      - string
+      - 'null'
+      format: uuid
+    parent_id:
+      type:
+      - string
+      - 'null'
+      format: uuid
+    era_id:
+      type:
+      - string
+      - 'null'
+      format: uuid
+    module_id:
+      type:
+      - string
+      - 'null'
+      format: uuid
+    assignee_id:
+      type:
+      - string
+      - 'null'
+      format: uuid
+    title:
+      type: string
+      minLength: 1
+      maxLength: 255
+    description:
+      type: string
+    priority:
+      $ref: '#/Priority'
+    position:
+      type: number
+      minimum: 0
+      description: Optional explicit board position inside the initial Status column.
+    story_points:
+      type:
+      - number
+      - 'null'
+      minimum: 0
+    hours:
+      type:
+      - number
+      - 'null'
+      minimum: 0
+    start_date:
+      type:
+      - string
+      - 'null'
+      format: date
+    due_date:
+      type:
+      - string
+      - 'null'
+      format: date
+UpdateWorkItemRequest:
+  type: object
+  properties:
+    title:
+      type: string
+      minLength: 1
+      maxLength: 255
+    description:
+      type: string
+    priority:
+      $ref: '#/Priority'
+    position:
+      type: number
+      minimum: 0
+      description: Explicit board position inside the current Status column. Cannot be combined with relative anchors.
+    before_work_item_id:
+      type: string
+      format: uuid
+      description: Place this Work Item immediately before the referenced Work Item in the current Status column.
+    after_work_item_id:
+      type: string
+      format: uuid
+      description: Place this Work Item immediately after the referenced Work Item in the current Status column.
+    work_item_type_id:
+      type: string
+      format: uuid
+    parent_id:
+      type:
+      - string
+      - 'null'
+      format: uuid
+    era_id:
+      type:
+      - string
+      - 'null'
+      format: uuid
+    module_id:
+      type:
+      - string
+      - 'null'
+      format: uuid
+    assignee_id:
+      type:
+      - string
+      - 'null'
+      format: uuid
+    story_points:
+      type:
+      - number
+      - 'null'
+      minimum: 0
+    hours:
+      type:
+      - number
+      - 'null'
+      minimum: 0
+    start_date:
+      type:
+      - string
+      - 'null'
+      format: date
+    due_date:
+      type:
+      - string
+      - 'null'
+      format: date
+TransitionWorkItemRequest:
+  type: object
+  required:
+  - status_id
+  properties:
+    status_id:
+      type: string
+      format: uuid
+    position:
+      type: number
+      minimum: 0
+      description: Explicit board position inside the destination Status column.
+    before_work_item_id:
+      type: string
+      format: uuid
+      description: Place this Work Item immediately before the referenced Work Item in the destination Status column.
+    after_work_item_id:
+      type: string
+      format: uuid
+      description: Place this Work Item immediately after the referenced Work Item in the destination Status column.
+WorkItem:
+  type: object
+  required:
+  - id
+  - organization_id
+  - project_id
+  - work_item_type_id
+  - status_id
+  - parent_id
+  - era_id
+  - module_id
+  - assignee_id
+  - title
+  - description
+  - priority
+  - position
+  - story_points
+  - hours
+  - start_date
+  - due_date
+  - created_by
+  - created_at
+  - updated_at
+  - current_user_role
+  properties:
+    id:
+      type: string
+      format: uuid
+    organization_id:
+      type: string
+      format: uuid
+    project_id:
+      type: string
+      format: uuid
+    work_item_type_id:
+      type: string
+      format: uuid
+    status_id:
+      type: string
+      format: uuid
+    parent_id:
+      type:
+      - string
+      - 'null'
+      format: uuid
+    era_id:
+      type:
+      - string
+      - 'null'
+      format: uuid
+    module_id:
+      type:
+      - string
+      - 'null'
+      format: uuid
+    assignee_id:
+      type:
+      - string
+      - 'null'
+      format: uuid
+    assignee_username:
+      type: string
+    assignee_name:
+      type: string
+    title:
+      type: string
+    description:
+      type: string
+    priority:
+      $ref: '#/Priority'
+    position:
+      type: number
+      minimum: 0
+      description: Optional explicit board position inside the initial Status column.
+    story_points:
+      type:
+      - number
+      - 'null'
+    hours:
+      type:
+      - number
+      - 'null'
+    start_date:
+      type:
+      - string
+      - 'null'
+      format: date
+    due_date:
+      type:
+      - string
+      - 'null'
+      format: date
+    created_by:
+      type: string
+      format: uuid
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+    current_user_role:
+      type: string
+      enum:
+      - owner
+      - contributor
+      - viewer
+CreateWorkItemLinkRequest:
+  type: object
+  required:
+  - target_work_item_id
+  - kind
+  properties:
+    target_work_item_id:
+      type: string
+      format: uuid
+    kind:
+      type: string
+      enum:
+      - blocks
+      - duplicates
+      - relates_to
+WorkItemLink:
+  type: object
+  required:
+  - id
+  - project_id
+  - source_work_item_id
+  - source_title
+  - target_work_item_id
+  - target_title
+  - kind
+  - created_at
+  properties:
+    id:
+      type: string
+      format: uuid
+    project_id:
+      type: string
+      format: uuid
+    source_work_item_id:
+      type: string
+      format: uuid
+    source_title:
+      type: string
+    target_work_item_id:
+      type: string
+      format: uuid
+    target_title:
+      type: string
+    kind:
+      type: string
+      enum:
+      - blocks
+      - duplicates
+      - relates_to
+    created_at:
+      type: string
+      format: date-time
+CreateEraRequest:
+  type: object
+  required:
+  - name
+  - start_date
+  - end_date
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 255
+    goal:
+      type: string
+    start_date:
+      type: string
+      format: date
+    end_date:
+      type: string
+      format: date
+UpdateEraRequest:
+  type: object
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 255
+    goal:
+      type: string
+    start_date:
+      type: string
+      format: date
+    end_date:
+      type: string
+      format: date
+CloseEraRequest:
+  type: object
+  properties:
+    next_era_id:
+      type:
+      - string
+      - 'null'
+      format: uuid
+Era:
+  type: object
+  required:
+  - id
+  - project_id
+  - name
+  - goal
+  - start_date
+  - end_date
+  - state
+  - closed_at
+  - created_at
+  - updated_at
+  properties:
+    id:
+      type: string
+      format: uuid
+    project_id:
+      type: string
+      format: uuid
+    name:
+      type: string
+    goal:
+      type: string
+    start_date:
+      type: string
+      format: date
+    end_date:
+      type: string
+      format: date
+    state:
+      type: string
+      enum:
+      - planned
+      - active
+      - completed
+    closed_at:
+      type:
+      - string
+      - 'null'
+      format: date-time
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+ViewFilters:
+  type: object
+  properties:
+    status_id:
+      type: string
+      format: uuid
+    work_item_type_id:
+      type: string
+      format: uuid
+    priority:
+      $ref: '#/Priority'
+    assignee_id:
+      type: string
+      format: uuid
+    era_id:
+      type: string
+      format: uuid
+    label_id:
+      type: string
+      format: uuid
+    module_id:
+      type: string
+      format: uuid
+CreateViewRequest:
+  type: object
+  required:
+  - name
+  - layout
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 255
+    layout:
+      type: string
+      enum:
+      - board
+      - list
+      - table
+      - timeline
+      - calendar
+    filters:
+      $ref: '#/ViewFilters'
+UpdateViewRequest:
+  type: object
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 255
+    layout:
+      type: string
+      enum:
+      - board
+      - list
+      - table
+      - timeline
+      - calendar
+    visibility:
+      type: string
+      enum:
+      - personal
+      - shared
+    filters:
+      $ref: '#/ViewFilters'
+View:
+  type: object
+  required:
+  - id
+  - project_id
+  - name
+  - layout
+  - visibility
+  - filters
+  - created_by
+  - created_at
+  - updated_at
+  properties:
+    id:
+      type: string
+      format: uuid
+    project_id:
+      type: string
+      format: uuid
+    name:
+      type: string
+    layout:
+      type: string
+      enum:
+      - board
+      - list
+      - table
+      - timeline
+      - calendar
+    visibility:
+      type: string
+      enum:
+      - personal
+      - shared
+    filters:
+      $ref: '#/ViewFilters'
+    created_by:
+      type: string
+      format: uuid
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+CreateLabelRequest:
+  type: object
+  required:
+  - name
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 64
+    color:
+      type: string
+      pattern: ^#[0-9a-fA-F]{6}$
+      default: '#64748b'
+UpdateLabelRequest:
+  type: object
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 64
+    color:
+      type: string
+      pattern: ^#[0-9a-fA-F]{6}$
+AttachWorkItemLabelRequest:
+  type: object
+  required:
+  - label_id
+  properties:
+    label_id:
+      type: string
+      format: uuid
+Label:
+  type: object
+  required:
+  - id
+  - project_id
+  - name
+  - color
+  - created_at
+  - updated_at
+  properties:
+    id:
+      type: string
+      format: uuid
+    project_id:
+      type: string
+      format: uuid
+    name:
+      type: string
+    color:
+      type: string
+      example: '#2563eb'
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+CommentBodyRequest:
+  type: object
+  required:
+  - body
+  properties:
+    body:
+      type: string
+      minLength: 1
+      maxLength: 10000
+Comment:
+  type: object
+  required:
+  - id
+  - work_item_id
+  - project_id
+  - author_id
+  - author_username
+  - author_name
+  - body
+  - created_at
+  - updated_at
+  properties:
+    id:
+      type: string
+      format: uuid
+    work_item_id:
+      type: string
+      format: uuid
+    project_id:
+      type: string
+      format: uuid
+    author_id:
+      type: string
+      format: uuid
+    author_username:
+      type: string
+    author_name:
+      type: string
+    body:
+      type: string
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+Attachment:
+  type: object
+  required:
+  - id
+  - work_item_id
+  - project_id
+  - uploaded_by
+  - uploader_username
+  - uploader_name
+  - filename
+  - content_type
+  - size_bytes
+  - created_at
+  properties:
+    id:
+      type: string
+      format: uuid
+    work_item_id:
+      type: string
+      format: uuid
+    project_id:
+      type: string
+      format: uuid
+    uploaded_by:
+      type: string
+      format: uuid
+    uploader_username:
+      type: string
+    uploader_name:
+      type: string
+    filename:
+      type: string
+    content_type:
+      type: string
+    size_bytes:
+      type: integer
+      format: int64
+    created_at:
+      type: string
+      format: date-time
+ModuleStatus:
+  type: string
+  enum:
+  - planned
+  - in_progress
+  - paused
+  - completed
+  - cancelled
+CreateModuleRequest:
+  type: object
+  required:
+  - name
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 100
+    description:
+      type: string
+    status:
+      $ref: '#/ModuleStatus'
+    start_date:
+      type:
+      - string
+      - 'null'
+      format: date
+    target_date:
+      type:
+      - string
+      - 'null'
+      format: date
+UpdateModuleRequest:
+  type: object
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 100
+    description:
+      type: string
+    status:
+      $ref: '#/ModuleStatus'
+    start_date:
+      type:
+      - string
+      - 'null'
+      format: date
+    target_date:
+      type:
+      - string
+      - 'null'
+      format: date
+Module:
+  type: object
+  required:
+  - id
+  - project_id
+  - name
+  - description
+  - status
+  - start_date
+  - target_date
+  - created_at
+  - updated_at
+  properties:
+    id:
+      type: string
+      format: uuid
+    project_id:
+      type: string
+      format: uuid
+    name:
+      type: string
+    description:
+      type: string
+    status:
+      $ref: '#/ModuleStatus'
+    start_date:
+      type:
+      - string
+      - 'null'
+      format: date
+    target_date:
+      type:
+      - string
+      - 'null'
+      format: date
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time

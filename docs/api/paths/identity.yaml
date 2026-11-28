@@ -1,0 +1,265 @@
+sessions:
+  post:
+    tags:
+    - sessions
+    operationId: createSession
+    summary: Sign in
+    description: |
+      Checks a Username and password and starts a session, returned in the
+      session cookie. Every credential failure gives the same 401, so the
+      response never reveals whether a Username exists. After repeated
+      failures the Username is blocked for a few minutes (429).
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/identity.yaml#/SignInRequest
+    responses:
+      '201':
+        description: Signed in. The session cookie is set.
+        headers:
+          Set-Cookie:
+            description: The session cookie (HttpOnly, Secure, SameSite=Lax).
+            schema:
+              type: string
+            example: __Host-openboard_session=abc123; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax
+          Location:
+            description: The created session.
+            schema:
+              type: string
+            example: /api/v1/sessions/current
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/identity.yaml#/User
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        description: Invalid Username or password.
+        content:
+          application/problem+json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/Problem
+            example:
+              type: https://openboard.dev/problems/invalid-credentials
+              title: Invalid username or password
+              status: 401
+              instance: /api/v1/sessions
+      '403':
+        $ref: ../components/responses.yaml#/CrossOriginRequest
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '429':
+        description: Too many failed sign-ins for this Username. Try again later.
+        headers:
+          Retry-After:
+            description: Seconds to wait before trying again.
+            schema:
+              type: integer
+            example: 300
+        content:
+          application/problem+json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/Problem
+            example:
+              type: https://openboard.dev/problems/too-many-attempts
+              title: Too many failed sign-in attempts
+              status: 429
+              instance: /api/v1/sessions
+sessions_current:
+  delete:
+    tags:
+    - sessions
+    operationId: deleteCurrentSession
+    summary: Sign out
+    description: |
+      Ends the session behind the cookie and clears it. Succeeds even when
+      the session is already gone.
+    security:
+    - sessionCookie: []
+    - {}
+    responses:
+      '204':
+        description: Signed out. The session cookie is cleared.
+      '403':
+        $ref: ../components/responses.yaml#/CrossOriginRequest
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+users_me:
+  get:
+    tags:
+    - users
+    operationId: getCurrentUser
+    summary: Get the signed-in User
+    description: Available while a Temporary Password is pending, so clients can ask for a new one.
+    responses:
+      '200':
+        description: The signed-in User.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/identity.yaml#/User
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+users_me_password:
+  put:
+    tags:
+    - users
+    operationId: replaceCurrentUserPassword
+    summary: Change the signed-in User's password
+    description: |
+      Replaces the password, clears a pending Temporary Password and ends
+      every other session of the User. The new password must have 12 to 128
+      characters and differ from the current password and from the Username.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/identity.yaml#/ChangePasswordRequest
+    responses:
+      '204':
+        description: Password changed. The current session stays signed in.
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/CrossOriginRequest
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        description: The current password is wrong or the new one breaks the password rules.
+        content:
+          application/problem+json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/Problem
+            example:
+              type: https://openboard.dev/problems/validation-error
+              title: Validation failed
+              status: 422
+              instance: /api/v1/users/me/password
+              errors:
+              - field: new_password
+                code: weak
+                message: use at least 12 characters
+users:
+  get:
+    tags:
+    - users
+    operationId: listUsers
+    summary: List Users in the Instance
+    description: Lists all Users ordered by name and Username. Administrators only.
+    parameters:
+    - $ref: ../components/parameters.yaml#/Page
+    - $ref: ../components/parameters.yaml#/PageSize
+    responses:
+      '200':
+        description: One page of Users.
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/Page
+              - type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/identity.yaml#/User
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '422':
+        $ref: ../components/responses.yaml#/InvalidPage
+user_deactivate:
+  post:
+    tags:
+    - users
+    operationId: deactivateUser
+    summary: Deactivate a User
+    description: |
+      Deactivates a User and ends all of their sessions. Administrators only.
+      Fails with 409 if the User is the last Organization Owner of any Organization.
+    parameters:
+    - $ref: ../components/parameters.yaml#/UserId
+    responses:
+      '200':
+        description: The Deactivated User.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/identity.yaml#/User
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+user_reactivate:
+  post:
+    tags:
+    - users
+    operationId: reactivateUser
+    summary: Reactivate a Deactivated User
+    description: Restores sign-in access for a Deactivated User. Administrators only.
+    parameters:
+    - $ref: ../components/parameters.yaml#/UserId
+    responses:
+      '200':
+        description: The reactivated User.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/identity.yaml#/User
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+user_temporary_password:
+  post:
+    tags:
+    - users
+    operationId: issueTemporaryPassword
+    summary: Issue a Temporary Password for an existing User
+    description: |
+      Generates a new Temporary Password, marks the User as requiring a password
+      change on next sign-in and ends their active sessions. Administrators only.
+    parameters:
+    - $ref: ../components/parameters.yaml#/UserId
+    responses:
+      '200':
+        description: The User and the generated Temporary Password (shown once).
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/identity.yaml#/IssuedTemporaryPassword
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed

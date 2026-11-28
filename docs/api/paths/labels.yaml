@@ -1,0 +1,213 @@
+project_labels:
+  get:
+    tags:
+    - labels
+    operationId: listProjectLabels
+    summary: List Labels of a Project
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    responses:
+      '200':
+        description: Labels of the Project ordered by name.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/work.yaml#/Label
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/PasswordChangeRequired
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+  post:
+    tags:
+    - labels
+    operationId: createProjectLabel
+    summary: Create a Label in a Project
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/work.yaml#/CreateLabelRequest
+    responses:
+      '201':
+        description: Created Label.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/Label
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+project_label_by_id:
+  patch:
+    tags:
+    - labels
+    operationId: updateProjectLabel
+    summary: Update a Project Label
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    - $ref: ../components/parameters.yaml#/LabelId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/work.yaml#/UpdateLabelRequest
+    responses:
+      '200':
+        description: Updated Label.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/Label
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+  delete:
+    tags:
+    - labels
+    operationId: deleteProjectLabel
+    summary: Delete a Project Label
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    - $ref: ../components/parameters.yaml#/LabelId
+    responses:
+      '204':
+        description: Label deleted.
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+work_item_labels:
+  get:
+    tags:
+    - labels
+    operationId: listWorkItemLabels
+    summary: List Labels attached to a Work Item
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    responses:
+      '200':
+        description: Labels attached to the Work Item.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/work.yaml#/Label
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/PasswordChangeRequired
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+  post:
+    tags:
+    - labels
+    operationId: attachWorkItemLabel
+    summary: Attach a Project Label to a Work Item
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/work.yaml#/AttachWorkItemLabelRequest
+    responses:
+      '201':
+        description: Attached Label.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/Label
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+work_item_label_by_id:
+  delete:
+    tags:
+    - labels
+    operationId: detachWorkItemLabel
+    summary: Detach a Label from a Work Item
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    - $ref: ../components/parameters.yaml#/LabelId
+    responses:
+      '204':
+        description: Label detached.
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict

@@ -1,0 +1,132 @@
+work_item_comments:
+  get:
+    tags:
+    - comments
+    operationId: listWorkItemComments
+    summary: List Comments on a Work Item
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    - $ref: ../components/parameters.yaml#/Page
+    - $ref: ../components/parameters.yaml#/PageSize
+    responses:
+      '200':
+        description: One page of Comments ordered chronologically.
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: ../components/schemas/common.yaml#/Page
+              - type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/work.yaml#/Comment
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/PasswordChangeRequired
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '422':
+        $ref: ../components/responses.yaml#/InvalidPage
+  post:
+    tags:
+    - comments
+    operationId: createWorkItemComment
+    summary: Post a Comment on a Work Item
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/work.yaml#/CommentBodyRequest
+    responses:
+      '201':
+        description: Created Comment.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/Comment
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+work_item_comment_by_id:
+  patch:
+    tags:
+    - comments
+    operationId: updateWorkItemComment
+    summary: Edit a Work Item Comment
+    description: Authors can edit their own Comments; Workspace Owners can moderate any Comment.
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    - $ref: ../components/parameters.yaml#/CommentId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/work.yaml#/CommentBodyRequest
+    responses:
+      '200':
+        description: Updated Comment.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/Comment
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+  delete:
+    tags:
+    - comments
+    operationId: deleteWorkItemComment
+    summary: Delete a Work Item Comment
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    - $ref: ../components/parameters.yaml#/CommentId
+    responses:
+      '204':
+        description: Comment deleted.
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
