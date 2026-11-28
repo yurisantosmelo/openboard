@@ -12,6 +12,7 @@ const (
 	defaultHTTPAddr            = ":8080"
 	defaultShutdownTimeout     = 10 * time.Second
 	defaultDeletionGracePeriod = 30 * 24 * time.Hour
+	defaultAttachmentsDir      = "./data/attachments"
 )
 
 // Config is the runtime configuration of the API process.
@@ -21,6 +22,7 @@ type Config struct {
 	ShutdownTimeout     time.Duration
 	DeletionGracePeriod time.Duration
 	DatabaseURL         string
+	AttachmentsDir      string
 	// AdminUsername and AdminPassword optionally seed the first Administrator.
 	AdminUsername string
 	AdminPassword string
@@ -38,11 +40,16 @@ func Load(getenv func(string) string) (Config, error) {
 		ShutdownTimeout:     defaultShutdownTimeout,
 		DeletionGracePeriod: defaultDeletionGracePeriod,
 		DatabaseURL:         getenv("OPENBOARD_DATABASE_URL"),
+		AttachmentsDir:      defaultAttachmentsDir,
 		AdminUsername:       getenv("OPENBOARD_ADMIN_USERNAME"),
 		AdminPassword:       getenv("OPENBOARD_ADMIN_PASSWORD"),
 	}
 	if cfg.DatabaseURL == "" {
 		return Config{}, ErrMissingDatabaseURL
+	}
+
+	if raw := getenv("OPENBOARD_ATTACHMENTS_DIR"); raw != "" {
+		cfg.AttachmentsDir = raw
 	}
 
 	if raw := getenv("OPENBOARD_HTTP_ADDR"); raw != "" {
