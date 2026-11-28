@@ -6,6 +6,7 @@ package application
 
 import (
 	"context"
+	"time"
 
 	"github.com/elyosemite/openboard/backend/internal/work/domain"
 )
@@ -68,13 +69,20 @@ type Optional[T any] struct {
 	Value *T
 }
 
-// WorkItemFilter narrows a Project's Work Items list.
+// WorkItemFilter narrows and orders a Project's Work Items list.
 type WorkItemFilter struct {
 	StatusID       *domain.StatusID
 	WorkItemTypeID *domain.WorkItemTypeID
 	Priority       *domain.Priority
 	AssigneeID     *domain.UserID
 	EraID          *domain.EraID
+	ModuleID       *domain.ModuleID
+	LabelID        *domain.LabelID
+	Search         string
+	DueAfter       *time.Time
+	DueBefore      *time.Time
+	SortBy         domain.WorkItemSortBy
+	SortOrder      domain.SortOrder
 }
 
 // NewWorkItem holds the validated fields required to persist a new Work Item.
@@ -85,12 +93,16 @@ type NewWorkItem struct {
 	StatusID       domain.StatusID
 	ParentID       *domain.WorkItemID
 	EraID          *domain.EraID
+	ModuleID       *domain.ModuleID
 	AssigneeID     *domain.UserID
 	Title          string
 	Description    string
 	Priority       domain.Priority
+	Position       float64
 	StoryPoints    *float64
 	Hours          *float64
+	StartDate      *time.Time
+	DueDate        *time.Time
 	CreatedBy      domain.UserID
 }
 
@@ -100,12 +112,16 @@ type WorkItemUpdate struct {
 	WorkItemTypeID domain.WorkItemTypeID
 	ParentID       *domain.WorkItemID
 	EraID          *domain.EraID
+	ModuleID       *domain.ModuleID
 	AssigneeID     *domain.UserID
 	Title          string
 	Description    string
 	Priority       domain.Priority
+	Position       float64
 	StoryPoints    *float64
 	Hours          *float64
+	StartDate      *time.Time
+	DueDate        *time.Time
 }
 
 // WorkItemRepository stores Work Items inside Projects.

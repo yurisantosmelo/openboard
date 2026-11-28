@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/elyosemite/openboard/backend/internal/work/domain"
 )
@@ -16,35 +17,52 @@ type CreateWorkItemInput struct {
 	StatusID       *string
 	ParentID       *string
 	EraID          *string
+	ModuleID       *string
 	AssigneeID     *string
 	Title          string
 	Description    string
 	Priority       string
+	Position       *float64
 	StoryPoints    *float64
 	Hours          *float64
+	StartDate      *string
+	DueDate        *string
 }
 
-// ListWorkItemsFilter holds optional raw query filters for listing Work Items.
+// ListWorkItemsFilter holds optional raw query filters and sorting for listing Work Items.
 type ListWorkItemsFilter struct {
 	StatusID       string
 	WorkItemTypeID string
 	Priority       string
 	AssigneeID     string
 	EraID          string
+	ModuleID       string
+	LabelID        string
+	Search         string
+	DueAfter       string
+	DueBefore      string
+	SortBy         string
+	SortOrder      string
 }
 
 // UpdateWorkItemInput is the raw request to partially update a Work Item.
 type UpdateWorkItemInput struct {
-	ID             string
-	Title          *string
-	Description    *string
-	Priority       *string
-	WorkItemTypeID *string
-	ParentID       Optional[string]
-	EraID          Optional[string]
-	AssigneeID     Optional[string]
-	StoryPoints    Optional[float64]
-	Hours          Optional[float64]
+	ID               string
+	Title            *string
+	Description      *string
+	Priority         *string
+	Position         *float64
+	BeforeWorkItemID *string
+	AfterWorkItemID  *string
+	WorkItemTypeID   *string
+	ParentID         Optional[string]
+	EraID            Optional[string]
+	ModuleID         Optional[string]
+	AssigneeID       Optional[string]
+	StoryPoints      Optional[float64]
+	Hours            Optional[float64]
+	StartDate        Optional[string]
+	DueDate          Optional[string]
 }
 
 // WorkItemService runs the Work Item use cases (CRUD and Status transitions).
@@ -55,6 +73,7 @@ type WorkItemService struct {
 	assignees  AssigneeChecker
 	rules      TransitionRuleReader
 	eras       EraReader
+	modules    ModuleReader
 }
 
 // NewWorkItemService builds a WorkItemService from its dependencies.
@@ -85,6 +104,12 @@ func (s *WorkItemService) WithEras(eras EraReader) *WorkItemService {
 	return s
 }
 
+// WithModules enables validation of Project Module references on Work Items.
+func (s *WorkItemService) WithModules(modules ModuleReader) *WorkItemService {
+	s.modules = modules
+	return s
+}
+
 // CreateWorkItem validates and creates a new Work Item inside a Project.
 func (s *WorkItemService) CreateWorkItem(ctx context.Context, actor domain.Actor, in CreateWorkItemInput) (domain.WorkItem, error) {
 	project, err := s.writableProject(ctx, actor, in.ProjectID)
@@ -107,10 +132,11 @@ func (s *WorkItemService) CreateWorkItem(ctx context.Context, actor domain.Actor
 	if err != nil {
 		return domain.WorkItem{}, err
 	}
-	if err := s.validateWorkItemRelations(ctx, project, nil, wt, parsed.parentID, parsed.assigneeID, parsed.storyPoints, parsed.hours, types); err != nil {
+	if err := s.validateCreateRefs(ctx, project, wt, parsed, types); err != nil {
 		return domain.WorkItem{}, err
 	}
-	if err := s.validateEra(ctx, project.ID, parsed.eraID); err != nil {
+	position, err := s.resolveCreatePosition(ctx, project.ID, statusID, in.Position)
+	if err != nil {
 		return domain.WorkItem{}, err
 	}
 	created, err := s.items.Create(ctx, NewWorkItem{
@@ -120,12 +146,16 @@ func (s *WorkItemService) CreateWorkItem(ctx context.Context, actor domain.Actor
 		StatusID:       statusID,
 		ParentID:       parsed.parentID,
 		EraID:          parsed.eraID,
+		ModuleID:       parsed.moduleID,
 		AssigneeID:     parsed.assigneeID,
 		Title:          parsed.title,
 		Description:    in.Description,
 		Priority:       parsed.priority,
+		Position:       position,
 		StoryPoints:    parsed.storyPoints,
 		Hours:          parsed.hours,
+		StartDate:      parsed.startDate,
+		DueDate:        parsed.dueDate,
 		CreatedBy:      actor.UserID,
 	})
 	if err != nil {
@@ -188,15 +218,18 @@ func (s *WorkItemService) UpdateWorkItem(ctx context.Context, actor domain.Actor
 	if !ok {
 		return domain.WorkItem{}, domain.ErrInvalidWorkItemType
 	}
-	if err := s.validateChildrenIfTypeChanged(ctx, current, wt); err != nil {
+	if err := s.validateUpdateRefs(ctx, project, current, wt, in, next, types); err != nil {
 		return domain.WorkItem{}, err
 	}
-	if err := s.validateWorkItemRelations(ctx, project, &current.ID, wt, next.ParentID, next.AssigneeID, next.StoryPoints, next.Hours, types); err != nil {
+	pos, err := s.resolveUpdatePosition(ctx, current, PlacementInput{
+		Position:         in.Position,
+		BeforeWorkItemID: in.BeforeWorkItemID,
+		AfterWorkItemID:  in.AfterWorkItemID,
+	})
+	if err != nil {
 		return domain.WorkItem{}, err
 	}
-	if err := s.validateEraIfSet(ctx, project.ID, in.EraID.Set, next.EraID); err != nil {
-		return domain.WorkItem{}, err
-	}
+	next.Position = pos
 	updated, err := s.items.Update(ctx, next)
 	if err != nil {
 		return domain.WorkItem{}, err
@@ -207,36 +240,10 @@ func (s *WorkItemService) UpdateWorkItem(ctx context.Context, actor domain.Actor
 
 // TransitionWorkItem moves a Work Item to another Status inside its Project.
 func (s *WorkItemService) TransitionWorkItem(ctx context.Context, actor domain.Actor, rawWorkItemID, rawStatusID string) (domain.WorkItem, error) {
-	statusID, err := domain.ParseStatusRef(rawStatusID)
-	if err != nil {
-		return domain.WorkItem{}, err
-	}
-	current, project, err := s.workItemWithAccess(ctx, actor, rawWorkItemID)
-	if err != nil {
-		return domain.WorkItem{}, err
-	}
-	if !project.ViewerRole.CanWriteWorkItems() {
-		return domain.WorkItem{}, domain.ErrForbidden
-	}
-	if project.IsReadOnly() {
-		return domain.WorkItem{}, domain.ErrProjectReadOnly
-	}
-	statuses, err := s.projects.ListStatuses(ctx, project.ID)
-	if err != nil {
-		return domain.WorkItem{}, err
-	}
-	if !hasStatus(statuses, statusID) {
-		return domain.WorkItem{}, domain.ErrInvalidStatus
-	}
-	if err := s.checkTransitionAllowed(ctx, project.ID, current.StatusID, statusID); err != nil {
-		return domain.WorkItem{}, err
-	}
-	updated, err := s.items.UpdateStatus(ctx, current.ID, statusID)
-	if err != nil {
-		return domain.WorkItem{}, err
-	}
-	updated.ViewerRole = project.ViewerRole
-	return updated, nil
+	return s.TransitionWorkItemWithPlacement(ctx, actor, TransitionWorkItemInput{
+		ID:       rawWorkItemID,
+		StatusID: rawStatusID,
+	})
 }
 
 func (s *WorkItemService) checkTransitionAllowed(ctx context.Context, projectID domain.ProjectID, from, to domain.StatusID) error {
@@ -360,6 +367,43 @@ func (s *WorkItemService) resolveInitialStatus(ctx context.Context, projectID do
 		return "", domain.ErrInvalidStatus
 	}
 	return def.ID, nil
+}
+
+func (s *WorkItemService) validateCreateRefs(
+	ctx context.Context,
+	project domain.Project,
+	wt domain.WorkItemType,
+	parsed parsedCreateWorkItem,
+	types []domain.WorkItemType,
+) error {
+	if err := s.validateWorkItemRelations(ctx, project, nil, wt, parsed.parentID, parsed.assigneeID, parsed.storyPoints, parsed.hours, types); err != nil {
+		return err
+	}
+	if err := s.validateEra(ctx, project.ID, parsed.eraID); err != nil {
+		return err
+	}
+	return s.validateModule(ctx, project.ID, parsed.moduleID)
+}
+
+func (s *WorkItemService) validateUpdateRefs(
+	ctx context.Context,
+	project domain.Project,
+	current domain.WorkItem,
+	wt domain.WorkItemType,
+	in UpdateWorkItemInput,
+	next WorkItemUpdate,
+	types []domain.WorkItemType,
+) error {
+	if err := s.validateChildrenIfTypeChanged(ctx, current, wt); err != nil {
+		return err
+	}
+	if err := s.validateWorkItemRelations(ctx, project, &current.ID, wt, next.ParentID, next.AssigneeID, next.StoryPoints, next.Hours, types); err != nil {
+		return err
+	}
+	if err := s.validateEraIfSet(ctx, project.ID, in.EraID.Set, next.EraID); err != nil {
+		return err
+	}
+	return s.validateModuleIfSet(ctx, project.ID, in.ModuleID.Set, next.ModuleID)
 }
 
 func (s *WorkItemService) validateWorkItemRelations(
@@ -486,16 +530,39 @@ func (s *WorkItemService) validateEra(ctx context.Context, projectID domain.Proj
 	return nil
 }
 
+func (s *WorkItemService) validateModuleIfSet(ctx context.Context, projectID domain.ProjectID, set bool, moduleID *domain.ModuleID) error {
+	if !set {
+		return nil
+	}
+	return s.validateModule(ctx, projectID, moduleID)
+}
+
+func (s *WorkItemService) validateModule(ctx context.Context, projectID domain.ProjectID, moduleID *domain.ModuleID) error {
+	if moduleID == nil || s.modules == nil {
+		return nil
+	}
+	if _, err := s.modules.Find(ctx, projectID, *moduleID); err != nil {
+		if errors.Is(err, domain.ErrModuleNotFound) {
+			return domain.ErrInvalidModuleRef
+		}
+		return err
+	}
+	return nil
+}
+
 type parsedCreateWorkItem struct {
 	title          string
 	workItemTypeID domain.WorkItemTypeID
 	statusID       *domain.StatusID
 	parentID       *domain.WorkItemID
 	eraID          *domain.EraID
+	moduleID       *domain.ModuleID
 	assigneeID     *domain.UserID
 	priority       domain.Priority
 	storyPoints    *float64
 	hours          *float64
+	startDate      *time.Time
+	dueDate        *time.Time
 }
 
 func parseCreateWorkItem(in CreateWorkItemInput) (parsedCreateWorkItem, error) {
@@ -505,8 +572,10 @@ func parseCreateWorkItem(in CreateWorkItemInput) (parsedCreateWorkItem, error) {
 	statusID, statusErr := parseOptionalStatusRef(in.StatusID)
 	parentID, parentErr := parseOptionalParentRef(in.ParentID)
 	eraID, eraErr := parseOptionalEraRef(in.EraID)
+	moduleID, modErr := parseOptionalModuleRef(in.ModuleID)
 	assigneeID, assigneeErr := parseOptionalAssigneeRef(in.AssigneeID)
-	if err := errors.Join(titleErr, wtErr, prioErr, statusErr, parentErr, eraErr, assigneeErr); err != nil {
+	startDate, dueDate, dateErr := parseOptionalWorkItemDates(in.StartDate, in.DueDate)
+	if err := errors.Join(titleErr, wtErr, prioErr, statusErr, parentErr, eraErr, modErr, assigneeErr, dateErr); err != nil {
 		return parsedCreateWorkItem{}, err
 	}
 	return parsedCreateWorkItem{
@@ -515,14 +584,35 @@ func parseCreateWorkItem(in CreateWorkItemInput) (parsedCreateWorkItem, error) {
 		statusID:       statusID,
 		parentID:       parentID,
 		eraID:          eraID,
+		moduleID:       moduleID,
 		assigneeID:     assigneeID,
 		priority:       priority,
 		storyPoints:    in.StoryPoints,
 		hours:          in.Hours,
+		startDate:      startDate,
+		dueDate:        dueDate,
 	}, nil
 }
 
+func parseOptionalWorkItemDates(rawStart, rawDue *string) (*time.Time, *time.Time, error) {
+	start, err1 := domain.ParseOptionalDate(rawStart)
+	due, err2 := domain.ParseOptionalDate(rawDue)
+	if err := errors.Join(err1, err2); err != nil {
+		return nil, nil, err
+	}
+	if err := domain.ValidateWorkItemDates(start, due); err != nil {
+		return nil, nil, err
+	}
+	return start, due, nil
+}
+
 func parseListWorkItemsFilter(raw ListWorkItemsFilter) (WorkItemFilter, error) {
+	filter, idErr := parseWorkItemFilterIDs(raw)
+	extraErr := parseWorkItemFilterQuery(&filter, raw)
+	return filter, errors.Join(idErr, extraErr)
+}
+
+func parseWorkItemFilterIDs(raw ListWorkItemsFilter) (WorkItemFilter, error) {
 	var (
 		filter                                         WorkItemFilter
 		statusErr, typeErr, prioErr, assignErr, eraErr error
@@ -552,7 +642,33 @@ func parseListWorkItemsFilter(raw ListWorkItemsFilter) (WorkItemFilter, error) {
 		eraErr = err
 		filter.EraID = &id
 	}
-	return filter, errors.Join(statusErr, typeErr, prioErr, assignErr, eraErr)
+	var labelErr, modErr error
+	if strings.TrimSpace(raw.LabelID) != "" {
+		id, err := domain.ParseLabelRef(raw.LabelID)
+		labelErr = err
+		filter.LabelID = &id
+	}
+	if strings.TrimSpace(raw.ModuleID) != "" {
+		id, err := domain.ParseModuleRef(raw.ModuleID)
+		modErr = err
+		filter.ModuleID = &id
+	}
+	return filter, errors.Join(statusErr, typeErr, prioErr, assignErr, eraErr, labelErr, modErr)
+}
+
+func parseWorkItemFilterQuery(filter *WorkItemFilter, raw ListWorkItemsFilter) error {
+	search, searchErr := domain.ParseSearchQuery(raw.Search)
+	dueAfter, afterErr := domain.ParseDateString(raw.DueAfter)
+	dueBefore, beforeErr := domain.ParseDateString(raw.DueBefore)
+	sortBy, sortByErr := domain.ParseWorkItemSortBy(raw.SortBy)
+	sortOrder, sortOrderErr := domain.ParseSortOrder(raw.SortOrder, sortBy)
+	dateRangeErr := domain.ValidateWorkItemDates(dueAfter, dueBefore)
+	filter.Search = search
+	filter.DueAfter = dueAfter
+	filter.DueBefore = dueBefore
+	filter.SortBy = sortBy
+	filter.SortOrder = sortOrder
+	return errors.Join(searchErr, afterErr, beforeErr, dateRangeErr, sortByErr, sortOrderErr)
 }
 
 func buildWorkItemUpdate(current domain.WorkItem, in UpdateWorkItemInput) (WorkItemUpdate, error) {
@@ -561,12 +677,16 @@ func buildWorkItemUpdate(current domain.WorkItem, in UpdateWorkItemInput) (WorkI
 		WorkItemTypeID: current.WorkItemTypeID,
 		ParentID:       current.ParentID,
 		EraID:          current.EraID,
+		ModuleID:       current.ModuleID,
 		AssigneeID:     current.AssigneeID,
 		Title:          current.Title,
 		Description:    current.Description,
 		Priority:       current.Priority,
+		Position:       current.Position,
 		StoryPoints:    current.StoryPoints,
 		Hours:          current.Hours,
+		StartDate:      current.StartDate,
+		DueDate:        current.DueDate,
 	}
 	if in.Description != nil {
 		next.Description = *in.Description
@@ -583,9 +703,33 @@ func buildWorkItemUpdate(current domain.WorkItem, in UpdateWorkItemInput) (WorkI
 		applyTypePatch(&next, in.WorkItemTypeID),
 		applyParentPatch(&next, in.ParentID),
 		applyEraPatch(&next, in.EraID),
+		applyModulePatch(&next, in.ModuleID),
 		applyAssigneePatch(&next, in.AssigneeID),
+		applyDatesPatch(&next, in.StartDate, in.DueDate),
 	)
 	return next, err
+}
+
+func applyDatesPatch(next *WorkItemUpdate, rawStart, rawDue Optional[string]) error {
+	var startErr, dueErr error
+	if rawStart.Set {
+		d, err := domain.ParseOptionalDate(rawStart.Value)
+		startErr = err
+		if err == nil {
+			next.StartDate = d
+		}
+	}
+	if rawDue.Set {
+		d, err := domain.ParseOptionalDate(rawDue.Value)
+		dueErr = err
+		if err == nil {
+			next.DueDate = d
+		}
+	}
+	if err := errors.Join(startErr, dueErr); err != nil {
+		return err
+	}
+	return domain.ValidateWorkItemDates(next.StartDate, next.DueDate)
 }
 
 func applyTitlePatch(next *WorkItemUpdate, raw *string) error {
@@ -641,6 +785,28 @@ func applyEraPatch(next *WorkItemUpdate, raw Optional[string]) error {
 		next.EraID = id
 	}
 	return err
+}
+
+func applyModulePatch(next *WorkItemUpdate, raw Optional[string]) error {
+	if !raw.Set {
+		return nil
+	}
+	id, err := parseOptionalModuleRef(raw.Value)
+	if err == nil {
+		next.ModuleID = id
+	}
+	return err
+}
+
+func parseOptionalModuleRef(raw *string) (*domain.ModuleID, error) {
+	if raw == nil || strings.TrimSpace(*raw) == "" {
+		return nil, nil
+	}
+	id, err := domain.ParseModuleRef(*raw)
+	if err != nil {
+		return nil, err
+	}
+	return &id, nil
 }
 
 func applyAssigneePatch(next *WorkItemUpdate, raw Optional[string]) error {
