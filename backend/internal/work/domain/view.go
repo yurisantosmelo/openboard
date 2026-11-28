@@ -55,6 +55,8 @@ type ViewFilters struct {
 	Priority       string `json:"priority,omitempty"`
 	AssigneeID     string `json:"assignee_id,omitempty"`
 	EraID          string `json:"era_id,omitempty"`
+	LabelID        string `json:"label_id,omitempty"`
+	ModuleID       string `json:"module_id,omitempty"`
 }
 
 // View is a saved way of showing one Project's Work Items with one Layout and Filters.
@@ -136,6 +138,8 @@ func ParseViewFilters(in ViewFilters) (ViewFilters, error) {
 	typeID, err2 := parseOptionalFilterUUID(in.WorkItemTypeID)
 	assigneeID, err3 := parseOptionalFilterUUID(in.AssigneeID)
 	eraID, err4 := parseOptionalFilterUUID(in.EraID)
+	labelID, err6 := parseOptionalFilterUUID(in.LabelID)
+	moduleID, err7 := parseOptionalFilterUUID(in.ModuleID)
 	priority := ""
 	var err5 error
 	if trimmed := strings.TrimSpace(in.Priority); trimmed != "" {
@@ -146,7 +150,7 @@ func ParseViewFilters(in ViewFilters) (ViewFilters, error) {
 			priority = string(p)
 		}
 	}
-	if err := errors.Join(err1, err2, err3, err4, err5); err != nil {
+	if err := errors.Join(err1, err2, err3, err4, err5, err6, err7); err != nil {
 		return ViewFilters{}, ErrInvalidViewFilters
 	}
 	return ViewFilters{
@@ -155,6 +159,8 @@ func ParseViewFilters(in ViewFilters) (ViewFilters, error) {
 		Priority:       priority,
 		AssigneeID:     assigneeID,
 		EraID:          eraID,
+		LabelID:        labelID,
+		ModuleID:       moduleID,
 	}, nil
 }
 

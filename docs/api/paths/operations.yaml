@@ -1,0 +1,49 @@
+healthz:
+  get:
+    tags:
+    - operations
+    operationId: getLiveness
+    summary: Liveness probe
+    description: Reports that the process is running. Never checks dependencies.
+    security: []
+    responses:
+      '200':
+        description: Process is alive.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/HealthStatus
+            example:
+              status: ok
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+readyz:
+  get:
+    tags:
+    - operations
+    operationId: getReadiness
+    summary: Readiness probe
+    description: Reports whether every dependency required to serve traffic is reachable.
+    security: []
+    responses:
+      '200':
+        description: Ready to serve traffic.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/HealthStatus
+            example:
+              status: ready
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '503':
+        description: A dependency is not ready. The failing dependency is logged, not exposed.
+        content:
+          application/problem+json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/Problem
+            example:
+              type: https://openboard.dev/problems/service-unavailable
+              title: Service unavailable
+              status: 503
+              instance: /readyz

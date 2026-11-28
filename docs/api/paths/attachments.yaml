@@ -1,0 +1,124 @@
+work_item_attachments:
+  get:
+    tags:
+    - attachments
+    operationId: listWorkItemAttachments
+    summary: List Attachments of a Work Item
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    responses:
+      '200':
+        description: Attachments metadata ordered chronologically.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/work.yaml#/Attachment
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/PasswordChangeRequired
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+  post:
+    tags:
+    - attachments
+    operationId: uploadWorkItemAttachment
+    summary: Upload an Attachment to a Work Item
+    description: Uploads a file (up to 10 MiB) using `multipart/form-data` with the `file` field.
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required:
+            - file
+            properties:
+              file:
+                type: string
+                format: binary
+    responses:
+      '201':
+        description: Uploaded Attachment metadata.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/Attachment
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '413':
+        description: Uploaded file exceeds the 10 MiB limit.
+        content:
+          application/problem+json:
+            schema:
+              $ref: ../components/schemas/common.yaml#/Problem
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+work_item_attachment_content:
+  get:
+    tags:
+    - attachments
+    operationId: downloadWorkItemAttachment
+    summary: Download a Work Item Attachment's binary content
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    - $ref: ../components/parameters.yaml#/AttachmentId
+    responses:
+      '200':
+        description: Raw attachment bytes with Content-Disposition attachment header.
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/PasswordChangeRequired
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+work_item_attachment_by_id:
+  delete:
+    tags:
+    - attachments
+    operationId: deleteWorkItemAttachment
+    summary: Delete a Work Item Attachment
+    parameters:
+    - $ref: ../components/parameters.yaml#/WorkItemId
+    - $ref: ../components/parameters.yaml#/AttachmentId
+    responses:
+      '204':
+        description: Attachment deleted.
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict

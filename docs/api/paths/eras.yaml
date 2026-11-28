@@ -1,0 +1,192 @@
+project_eras:
+  get:
+    tags:
+    - eras
+    operationId: listProjectEras
+    summary: List Eras of a Project
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    responses:
+      '200':
+        description: Eras ordered by start date.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/work.yaml#/Era
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/PasswordChangeRequired
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+  post:
+    tags:
+    - eras
+    operationId: createProjectEra
+    summary: Create a Planned Era in a Project
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/work.yaml#/CreateEraRequest
+    responses:
+      '201':
+        description: Created Era.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/Era
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+project_era_by_id:
+  patch:
+    tags:
+    - eras
+    operationId: updateProjectEra
+    summary: Update a Project Era
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    - $ref: ../components/parameters.yaml#/EraId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/work.yaml#/UpdateEraRequest
+    responses:
+      '200':
+        description: Updated Era.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/Era
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError
+  delete:
+    tags:
+    - eras
+    operationId: deleteProjectEra
+    summary: Delete a Project Era
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    - $ref: ../components/parameters.yaml#/EraId
+    responses:
+      '204':
+        description: Era deleted.
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+project_era_start:
+  post:
+    tags:
+    - eras
+    operationId: startProjectEra
+    summary: Start a Planned Era
+    description: Marks a Planned Era as the Project's single Active Era.
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    - $ref: ../components/parameters.yaml#/EraId
+    responses:
+      '200':
+        description: Started Era.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/Era
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+project_era_close:
+  post:
+    tags:
+    - eras
+    operationId: closeProjectEra
+    summary: Close an Active Era
+    description: Explicitly closes the Active Era, optionally rolling unfinished Work Items into a Planned
+      `next_era_id`.
+    parameters:
+    - $ref: ../components/parameters.yaml#/ProjectId
+    - $ref: ../components/parameters.yaml#/EraId
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/work.yaml#/CloseEraRequest
+    responses:
+      '200':
+        description: Completed Era.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/work.yaml#/Era
+      '400':
+        $ref: ../components/responses.yaml#/MalformedRequest
+      '401':
+        $ref: ../components/responses.yaml#/Unauthenticated
+      '403':
+        $ref: ../components/responses.yaml#/ForbiddenOrPasswordChange
+      '404':
+        $ref: ../components/responses.yaml#/NotFound
+      '405':
+        $ref: ../components/responses.yaml#/MethodNotAllowed
+      '409':
+        $ref: ../components/responses.yaml#/Conflict
+      '415':
+        $ref: ../components/responses.yaml#/UnsupportedMediaType
+      '422':
+        $ref: ../components/responses.yaml#/ValidationError

@@ -1,0 +1,319 @@
+CreateProjectRequest:
+  type: object
+  required:
+  - workspace_id
+  - name
+  properties:
+    workspace_id:
+      type: string
+      format: uuid
+    name:
+      type: string
+      minLength: 1
+      maxLength: 255
+UpdateProjectRequest:
+  type: object
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 255
+MoveProjectRequest:
+  type: object
+  required:
+  - workspace_id
+  properties:
+    workspace_id:
+      type: string
+      format: uuid
+Project:
+  type: object
+  required:
+  - id
+  - organization_id
+  - workspace_id
+  - name
+  - created_at
+  - updated_at
+  - archived_at
+  - workspace_archived
+  - is_read_only
+  - current_user_role
+  properties:
+    id:
+      type: string
+      format: uuid
+    organization_id:
+      type: string
+      format: uuid
+    workspace_id:
+      type: string
+      format: uuid
+    name:
+      type: string
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+    archived_at:
+      type:
+      - string
+      - 'null'
+      format: date-time
+    workspace_archived:
+      type: boolean
+    is_read_only:
+      type: boolean
+    deleted_at:
+      type:
+      - string
+      - 'null'
+      format: date-time
+    purge_after:
+      type:
+      - string
+      - 'null'
+      format: date-time
+    current_user_role:
+      type: string
+      enum:
+      - owner
+      - contributor
+      - viewer
+StatusGroup:
+  type: string
+  enum:
+  - not_committed
+  - planned
+  - started
+  - completed
+EstimateUnit:
+  type: string
+  enum:
+  - story_points
+  - hours
+  - none
+Status:
+  type: object
+  required:
+  - id
+  - project_id
+  - name
+  - status_group
+  - position
+  - created_at
+  properties:
+    id:
+      type: string
+      format: uuid
+    project_id:
+      type: string
+      format: uuid
+    name:
+      type: string
+    status_group:
+      $ref: '#/StatusGroup'
+    position:
+      type: integer
+    created_at:
+      type: string
+      format: date-time
+CreateStatusRequest:
+  type: object
+  required:
+  - name
+  - status_group
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 100
+    status_group:
+      $ref: '#/StatusGroup'
+    position:
+      type: integer
+      minimum: 0
+UpdateStatusRequest:
+  type: object
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 100
+    status_group:
+      $ref: '#/StatusGroup'
+    position:
+      type: integer
+      minimum: 0
+WorkItemType:
+  type: object
+  required:
+  - id
+  - project_id
+  - name
+  - estimate_unit
+  - position
+  - allowed_child_type_ids
+  - created_at
+  properties:
+    id:
+      type: string
+      format: uuid
+    project_id:
+      type: string
+      format: uuid
+    name:
+      type: string
+    estimate_unit:
+      $ref: '#/EstimateUnit'
+    position:
+      type: integer
+    allowed_child_type_ids:
+      type: array
+      items:
+        type: string
+        format: uuid
+    created_at:
+      type: string
+      format: date-time
+CreateWorkItemTypeRequest:
+  type: object
+  required:
+  - name
+  - estimate_unit
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 100
+    estimate_unit:
+      $ref: '#/EstimateUnit'
+    position:
+      type: integer
+      minimum: 0
+    allowed_child_type_ids:
+      type: array
+      items:
+        type: string
+        format: uuid
+UpdateWorkItemTypeRequest:
+  type: object
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 100
+    estimate_unit:
+      $ref: '#/EstimateUnit'
+    position:
+      type: integer
+      minimum: 0
+    allowed_child_type_ids:
+      type: array
+      items:
+        type: string
+        format: uuid
+TransitionRule:
+  type: object
+  required:
+  - project_id
+  - from_status_id
+  - to_status_id
+  - created_at
+  properties:
+    project_id:
+      type: string
+      format: uuid
+    from_status_id:
+      type: string
+      format: uuid
+    to_status_id:
+      type: string
+      format: uuid
+    created_at:
+      type: string
+      format: date-time
+AddTransitionRuleRequest:
+  type: object
+  required:
+  - from_status_id
+  - to_status_id
+  properties:
+    from_status_id:
+      type: string
+      format: uuid
+    to_status_id:
+      type: string
+      format: uuid
+TeamNameRequest:
+  type: object
+  required:
+  - name
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 255
+Team:
+  type: object
+  required:
+  - id
+  - workspace_id
+  - name
+  - created_at
+  - updated_at
+  properties:
+    id:
+      type: string
+      format: uuid
+    workspace_id:
+      type: string
+      format: uuid
+    name:
+      type: string
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+AddTeamAssignmentRequest:
+  type: object
+  required:
+  - user_id
+  properties:
+    user_id:
+      type: string
+      format: uuid
+TeamAssignment:
+  type: object
+  required:
+  - team_id
+  - user_id
+  - username
+  - name
+  - created_at
+  properties:
+    team_id:
+      type: string
+      format: uuid
+    user_id:
+      type: string
+      format: uuid
+    username:
+      type: string
+    name:
+      type: string
+    created_at:
+      type: string
+      format: date-time
+AddProjectTeamRequest:
+  type: object
+  required:
+  - team_id
+  properties:
+    team_id:
+      type: string
+      format: uuid

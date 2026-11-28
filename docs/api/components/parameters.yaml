@@ -1,0 +1,122 @@
+Page:
+  name: page
+  in: query
+  description: Page number, starting at 1.
+  schema:
+    type: integer
+    minimum: 1
+    default: 1
+PageSize:
+  name: page_size
+  in: query
+  description: Records per page.
+  schema:
+    type: integer
+    minimum: 1
+    maximum: 100
+    default: 20
+IncludeArchived:
+  name: include_archived
+  in: query
+  description: Include Archived records when `true`.
+  schema:
+    type: boolean
+    default: false
+PendingDeletion:
+  name: pending_deletion
+  in: query
+  description: List Pending Deletion records instead of active ones when `true`.
+  schema:
+    type: boolean
+    default: false
+UserId:
+  name: user_id
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+WorkspaceId:
+  name: workspace_id
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+ProjectId:
+  name: project_id
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+StatusId:
+  name: status_id
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+WorkItemTypeId:
+  name: type_id
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+WorkItemId:
+  name: work_item_id
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+EraId:
+  name: era_id
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+ViewId:
+  name: view_id
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+TeamId:
+  name: team_id
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+LabelId:
+  name: label_id
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+CommentId:
+  name: comment_id
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+AttachmentId:
+  name: attachment_id
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+ModuleId:
+  name: module_id
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid

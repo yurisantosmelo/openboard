@@ -39,6 +39,9 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.DeletionGracePeriod != 30*24*time.Hour {
 		t.Errorf("DeletionGracePeriod = %v, want 720h", cfg.DeletionGracePeriod)
 	}
+	if cfg.AttachmentsDir != "./data/attachments" {
+		t.Errorf("AttachmentsDir = %q, want ./data/attachments", cfg.AttachmentsDir)
+	}
 	if cfg.DatabaseURL != testDatabaseURL || cfg.AdminUsername != "" || cfg.AdminPassword != "" {
 		t.Errorf("unexpected database/admin config: %+v", cfg)
 	}
@@ -50,6 +53,7 @@ func TestLoadOverrides(t *testing.T) {
 		"OPENBOARD_LOG_LEVEL":             "debug",
 		"OPENBOARD_SHUTDOWN_TIMEOUT":      "3s",
 		"OPENBOARD_DELETION_GRACE_PERIOD": "48h",
+		"OPENBOARD_ATTACHMENTS_DIR":       "/var/lib/openboard/attachments",
 		"OPENBOARD_ADMIN_USERNAME":        "root",
 		"OPENBOARD_ADMIN_PASSWORD":        "a long and fine passphrase",
 	}))

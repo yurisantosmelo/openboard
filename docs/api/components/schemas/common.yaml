@@ -1,0 +1,76 @@
+Page:
+  type: object
+  description: Pagination fields of every collection response; `items` holds the records.
+  required:
+  - page
+  - page_size
+  - total_items
+  - total_pages
+  properties:
+    page:
+      type: integer
+      example: 1
+    page_size:
+      type: integer
+      example: 20
+    total_items:
+      type: integer
+      example: 42
+    total_pages:
+      type: integer
+      example: 3
+HealthStatus:
+  type: object
+  required:
+  - status
+  properties:
+    status:
+      type: string
+      enum:
+      - ok
+      - ready
+Problem:
+  type: object
+  description: RFC 9457 Problem Details. Returned by every error response.
+  required:
+  - type
+  - title
+  - status
+  properties:
+    type:
+      type: string
+      format: uri
+      description: Stable identifier of the problem type.
+    title:
+      type: string
+      description: Short, human-readable summary of the problem type.
+    status:
+      type: integer
+      description: HTTP status code.
+    detail:
+      type: string
+      description: Human-readable explanation specific to this occurrence.
+    instance:
+      type: string
+      description: Request path where the problem occurred.
+    errors:
+      type: array
+      description: Field-level details of a validation-error problem.
+      items:
+        $ref: '#/FieldError'
+FieldError:
+  type: object
+  required:
+  - field
+  - code
+  - message
+  properties:
+    field:
+      type: string
+      description: Request field the error refers to.
+    code:
+      type: string
+      description: Stable, machine-readable error code.
+    message:
+      type: string
+      description: Human-readable explanation.

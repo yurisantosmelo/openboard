@@ -16,10 +16,11 @@ import (
 const workItemSelectColumns = `
 	wi.id::text, wi.organization_id::text, wi.project_id::text,
 	wi.work_item_type_id::text, wi.status_id::text,
-	wi.parent_id::text, wi.era_id::text, wi.assignee_id::text,
+	wi.parent_id::text, wi.era_id::text, wi.module_id::text, wi.assignee_id::text,
 	COALESCE(u.username, ''), COALESCE(u.name, ''),
-	wi.title, wi.description, wi.priority,
+	wi.title, wi.description, wi.priority, wi.position,
 	wi.story_points::double precision, wi.hours::double precision,
+	wi.start_date, wi.due_date,
 	wi.created_by::text, wi.created_at, wi.updated_at`
 
 // WorkItems stores Work Items in PostgreSQL.
@@ -38,19 +39,19 @@ func (r *WorkItems) Create(ctx context.Context, in application.NewWorkItem) (dom
 		WITH inserted AS (
 			INSERT INTO work_items (
 				organization_id, project_id, work_item_type_id, status_id,
-				parent_id, era_id, assignee_id, title, description, priority,
-				story_points, hours, created_by
+				parent_id, era_id, module_id, assignee_id, title, description, priority, position,
+				story_points, hours, start_date, due_date, created_by
 			)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 			RETURNING *
 		)
 		SELECT `+workItemSelectColumns+`
 		FROM inserted wi
 		LEFT JOIN users u ON u.id = wi.assignee_id`,
 		string(in.OrganizationID), string(in.ProjectID), string(in.WorkItemTypeID), string(in.StatusID),
-		nullableWorkItemID(in.ParentID), nullableEraID(in.EraID), nullableUserID(in.AssigneeID),
-		in.Title, in.Description, string(in.Priority),
-		in.StoryPoints, in.Hours, string(in.CreatedBy))
+		nullableWorkItemID(in.ParentID), nullableEraID(in.EraID), nullableModuleID(in.ModuleID), nullableUserID(in.AssigneeID),
+		in.Title, in.Description, string(in.Priority), in.Position,
+		in.StoryPoints, in.Hours, in.StartDate, in.DueDate, string(in.CreatedBy))
 	item, err := scanWorkItem(row)
 	if err != nil {
 		return domain.WorkItem{}, fmt.Errorf("create work item: %w", err)
@@ -90,13 +91,14 @@ func (r *WorkItems) List(
 	limitPos := len(args) + 1
 	offsetPos := len(args) + 2
 	listArgs := append(args, page.Limit, page.Offset)
+	orderBy := buildWorkItemOrderBy(filter.SortBy, filter.SortOrder)
 	rows, err := r.pool.Query(ctx, fmt.Sprintf(`
 		SELECT `+workItemSelectColumns+`
 		FROM work_items wi
 		LEFT JOIN users u ON u.id = wi.assignee_id
 		WHERE %s
-		ORDER BY wi.created_at DESC, wi.id DESC
-		LIMIT $%d OFFSET $%d`, where, limitPos, offsetPos), listArgs...)
+		ORDER BY %s
+		LIMIT $%d OFFSET $%d`, where, orderBy, limitPos, offsetPos), listArgs...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list work items: %w", err)
 	}
@@ -117,12 +119,16 @@ func (r *WorkItems) Update(ctx context.Context, in application.WorkItemUpdate) (
 			SET work_item_type_id = $2,
 			    parent_id         = $3,
 			    era_id            = $4,
-			    assignee_id       = $5,
-			    title             = $6,
-			    description       = $7,
-			    priority          = $8,
-			    story_points      = $9,
-			    hours             = $10,
+			    module_id         = $5,
+			    assignee_id       = $6,
+			    title             = $7,
+			    description       = $8,
+			    priority          = $9,
+			    position          = $10,
+			    story_points      = $11,
+			    hours             = $12,
+			    start_date        = $13,
+			    due_date          = $14,
 			    updated_at        = NOW()
 			WHERE id = $1
 			RETURNING *
@@ -131,7 +137,8 @@ func (r *WorkItems) Update(ctx context.Context, in application.WorkItemUpdate) (
 		FROM updated wi
 		LEFT JOIN users u ON u.id = wi.assignee_id`,
 		string(in.ID), string(in.WorkItemTypeID), nullableWorkItemID(in.ParentID), nullableEraID(in.EraID),
-		nullableUserID(in.AssigneeID), in.Title, in.Description, string(in.Priority), in.StoryPoints, in.Hours)
+		nullableModuleID(in.ModuleID), nullableUserID(in.AssigneeID), in.Title, in.Description, string(in.Priority), in.Position,
+		in.StoryPoints, in.Hours, in.StartDate, in.DueDate)
 	item, err := scanWorkItem(row)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.WorkItem{}, domain.ErrWorkItemNotFound
@@ -297,41 +304,98 @@ const assigneeCanEnterWorkspaceSQL = `(
 func buildWorkItemFilter(projectID domain.ProjectID, f application.WorkItemFilter) (string, []any) {
 	clauses := []string{"wi.project_id = $1"}
 	args := []any{string(projectID)}
-	appendClause := func(column string, val string) {
+	clauses, args = appendExactFilters(clauses, args, f)
+	clauses, args = appendSearchAndDateFilters(clauses, args, f)
+	return strings.Join(clauses, " AND "), args
+}
+
+func appendExactFilters(clauses []string, args []any, f application.WorkItemFilter) ([]string, []any) {
+	appendEq := func(column, val string) {
 		args = append(args, val)
 		clauses = append(clauses, fmt.Sprintf("%s = $%d", column, len(args)))
 	}
 	if f.StatusID != nil {
-		appendClause("wi.status_id", string(*f.StatusID))
+		appendEq("wi.status_id", string(*f.StatusID))
 	}
 	if f.WorkItemTypeID != nil {
-		appendClause("wi.work_item_type_id", string(*f.WorkItemTypeID))
+		appendEq("wi.work_item_type_id", string(*f.WorkItemTypeID))
 	}
 	if f.Priority != nil {
-		appendClause("wi.priority", string(*f.Priority))
+		appendEq("wi.priority", string(*f.Priority))
 	}
 	if f.AssigneeID != nil {
-		appendClause("wi.assignee_id", string(*f.AssigneeID))
+		appendEq("wi.assignee_id", string(*f.AssigneeID))
 	}
 	if f.EraID != nil {
-		appendClause("wi.era_id", string(*f.EraID))
+		appendEq("wi.era_id", string(*f.EraID))
 	}
-	return strings.Join(clauses, " AND "), args
+	if f.ModuleID != nil {
+		appendEq("wi.module_id", string(*f.ModuleID))
+	}
+	if f.LabelID != nil {
+		args = append(args, string(*f.LabelID))
+		clauses = append(clauses, fmt.Sprintf(`EXISTS (SELECT 1 FROM work_item_labels wil WHERE wil.work_item_id = wi.id AND wil.label_id = $%d)`, len(args)))
+	}
+	return clauses, args
+}
+
+func appendSearchAndDateFilters(clauses []string, args []any, f application.WorkItemFilter) ([]string, []any) {
+	if f.Search != "" {
+		args = append(args, "%"+escapeLike(f.Search)+"%")
+		pos := len(args)
+		clauses = append(clauses, fmt.Sprintf(`(wi.title ILIKE $%d ESCAPE '\' OR wi.description ILIKE $%d ESCAPE '\')`, pos, pos))
+	}
+	if f.DueAfter != nil {
+		args = append(args, *f.DueAfter)
+		clauses = append(clauses, fmt.Sprintf("wi.due_date >= $%d", len(args)))
+	}
+	if f.DueBefore != nil {
+		args = append(args, *f.DueBefore)
+		clauses = append(clauses, fmt.Sprintf("wi.due_date <= $%d", len(args)))
+	}
+	return clauses, args
+}
+
+func escapeLike(s string) string {
+	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+	return r.Replace(s)
+}
+
+func buildWorkItemOrderBy(sortBy domain.WorkItemSortBy, order domain.SortOrder) string {
+	dir := "ASC"
+	if order == domain.SortOrderDesc {
+		dir = "DESC"
+	}
+	switch sortBy {
+	case domain.SortByCreatedAt:
+		return "wi.created_at " + dir + ", wi.id " + dir
+	case domain.SortByUpdatedAt:
+		return "wi.updated_at " + dir + ", wi.id " + dir
+	case domain.SortByPriority:
+		return "CASE wi.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 4 ELSE 5 END " + dir + ", wi.position ASC, wi.id DESC"
+	case domain.SortByTitle:
+		return "lower(wi.title) " + dir + ", wi.id " + dir
+	case domain.SortByDueDate:
+		return "wi.due_date " + dir + " NULLS LAST, wi.position ASC, wi.id DESC"
+	default:
+		return "wi.position " + dir + ", wi.created_at DESC, wi.id DESC"
+	}
 }
 
 func scanWorkItem(row pgx.Row) (domain.WorkItem, error) {
 	var (
 		w                                      domain.WorkItem
 		id, orgID, projectID, typeID, statusID string
-		parentID, eraID, assigneeID            *string
+		parentID, eraID, moduleID, assigneeID  *string
 		priority, createdBy                    string
 	)
 	if err := row.Scan(
 		&id, &orgID, &projectID, &typeID, &statusID,
-		&parentID, &eraID, &assigneeID,
+		&parentID, &eraID, &moduleID, &assigneeID,
 		&w.AssigneeUsername, &w.AssigneeName,
-		&w.Title, &w.Description, &priority,
+		&w.Title, &w.Description, &priority, &w.Position,
 		&w.StoryPoints, &w.Hours,
+		&w.StartDate, &w.DueDate,
 		&createdBy, &w.CreatedAt, &w.UpdatedAt,
 	); err != nil {
 		return domain.WorkItem{}, err
@@ -350,6 +414,10 @@ func scanWorkItem(row pgx.Row) (domain.WorkItem, error) {
 	if eraID != nil {
 		eid := domain.EraID(*eraID)
 		w.EraID = &eid
+	}
+	if moduleID != nil {
+		mid := domain.ModuleID(*moduleID)
+		w.ModuleID = &mid
 	}
 	if assigneeID != nil {
 		aid := domain.UserID(*assigneeID)

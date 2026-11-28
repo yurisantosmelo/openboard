@@ -59,14 +59,18 @@ type WorkItem struct {
 	StatusID         StatusID
 	ParentID         *WorkItemID
 	EraID            *EraID
+	ModuleID         *ModuleID
 	AssigneeID       *UserID
 	AssigneeUsername string
 	AssigneeName     string
 	Title            string
 	Description      string
 	Priority         Priority
+	Position         float64
 	StoryPoints      *float64
 	Hours            *float64
+	StartDate        *time.Time
+	DueDate          *time.Time
 	CreatedBy        UserID
 	CreatedAt        time.Time
 	UpdatedAt        time.Time

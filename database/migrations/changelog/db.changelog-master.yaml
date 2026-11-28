@@ -67,6 +67,24 @@ databaseChangeLog:
   - include:
       file: ../tables/20261125150001_add_lifecycle_columns.sql
       relativeToChangelogFile: true
+  - include:
+      file: ../tables/20261128100001_add_work_items_position.sql
+      relativeToChangelogFile: true
+  - include:
+      file: ../tables/20261128100101_add_work_items_dates.sql
+      relativeToChangelogFile: true
+  - include:
+      file: ../tables/20261128100201_create_labels_tables.sql
+      relativeToChangelogFile: true
+  - include:
+      file: ../tables/20261128100301_create_work_item_comments_table.sql
+      relativeToChangelogFile: true
+  - include:
+      file: ../tables/20261128100401_create_work_item_attachments_table.sql
+      relativeToChangelogFile: true
+  - include:
+      file: ../tables/20261128100501_create_project_modules_table.sql
+      relativeToChangelogFile: true
 
   # 3. constraints
   - include:
@@ -117,6 +135,21 @@ databaseChangeLog:
   - include:
       file: ../constraints/20261125150002_add_lifecycle_constraints.sql
       relativeToChangelogFile: true
+  - include:
+      file: ../constraints/20261128100102_add_work_items_dates_constraints.sql
+      relativeToChangelogFile: true
+  - include:
+      file: ../constraints/20261128100202_add_labels_constraints.sql
+      relativeToChangelogFile: true
+  - include:
+      file: ../constraints/20261128100302_add_work_item_comments_constraints.sql
+      relativeToChangelogFile: true
+  - include:
+      file: ../constraints/20261128100402_add_work_item_attachments_constraints.sql
+      relativeToChangelogFile: true
+  - include:
+      file: ../constraints/20261128100502_add_project_modules_constraints.sql
+      relativeToChangelogFile: true
 
   # 4. indexes
   - include:
@@ -145,4 +178,22 @@ databaseChangeLog:
       relativeToChangelogFile: true
   - include:
       file: ../indexes/20261125150003_create_lifecycle_indexes.sql
+      relativeToChangelogFile: true
+  - include:
+      file: ../indexes/20261128100002_create_work_items_position_index.sql
+      relativeToChangelogFile: true
+  - include:
+      file: ../indexes/20261128100103_create_work_items_dates_index.sql
+      relativeToChangelogFile: true
+  - include:
+      file: ../indexes/20261128100203_create_labels_indexes.sql
+      relativeToChangelogFile: true
+  - include:
+      file: ../indexes/20261128100303_create_work_item_comments_indexes.sql
+      relativeToChangelogFile: true
+  - include:
+      file: ../indexes/20261128100403_create_work_item_attachments_indexes.sql
+      relativeToChangelogFile: true
+  - include:
+      file: ../indexes/20261128100503_create_project_modules_indexes.sql
       relativeToChangelogFile: true

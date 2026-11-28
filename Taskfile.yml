@@ -68,6 +68,19 @@ tasks:
     cmds:
       - docker build -t openboard-migrations:test database
 
+  database:check:
+    desc: Validate, apply, roll back and re-apply all Liquibase migrations on an ephemeral Postgres
+    cmds:
+      - platforms: [windows]
+        cmd: >-
+          if command -v pwsh >/dev/null 2>&1; then
+            pwsh -NoProfile -ExecutionPolicy Bypass -File database/scripts/check-migrations.ps1;
+          else
+            powershell -NoProfile -ExecutionPolicy Bypass -File database/scripts/check-migrations.ps1;
+          fi
+      - platforms: [linux, darwin]
+        cmd: bash database/scripts/check-migrations.sh
+
   frontend:install:
     desc: Install frontend dependencies
     dir: frontend

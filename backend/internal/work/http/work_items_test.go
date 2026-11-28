@@ -23,6 +23,7 @@ type fakeWorkItemService struct {
 	lastPage      application.PageRequest
 	createIn      application.CreateWorkItemInput
 	updateIn      application.UpdateWorkItemInput
+	transitionIn  application.TransitionWorkItemInput
 	lastID        string
 	lastStatusID  string
 	deletedID     string
@@ -48,8 +49,9 @@ func (f *fakeWorkItemService) UpdateWorkItem(_ context.Context, _ domain.Actor, 
 	return f.item, f.err
 }
 
-func (f *fakeWorkItemService) TransitionWorkItem(_ context.Context, _ domain.Actor, id, statusID string) (domain.WorkItem, error) {
-	f.lastID, f.lastStatusID = id, statusID
+func (f *fakeWorkItemService) TransitionWorkItemWithPlacement(_ context.Context, _ domain.Actor, in application.TransitionWorkItemInput) (domain.WorkItem, error) {
+	f.transitionIn = in
+	f.lastID, f.lastStatusID = in.ID, in.StatusID
 	return f.item, f.err
 }
 
