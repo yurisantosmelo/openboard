@@ -19,7 +19,7 @@ type WorkItemService interface {
 	ListWorkItems(ctx context.Context, actor domain.Actor, rawProjectID string, filter application.ListWorkItemsFilter, page application.PageRequest) ([]domain.WorkItem, int, error)
 	GetWorkItem(ctx context.Context, actor domain.Actor, rawWorkItemID string) (domain.WorkItem, error)
 	UpdateWorkItem(ctx context.Context, actor domain.Actor, in application.UpdateWorkItemInput) (domain.WorkItem, error)
-	TransitionWorkItem(ctx context.Context, actor domain.Actor, rawWorkItemID, rawStatusID string) (domain.WorkItem, error)
+	TransitionWorkItemWithPlacement(ctx context.Context, actor domain.Actor, in application.TransitionWorkItemInput) (domain.WorkItem, error)
 	DeleteWorkItem(ctx context.Context, actor domain.Actor, rawWorkItemID string) error
 }
 
@@ -61,6 +61,13 @@ func (h *WorkItemHandler) list(w http.ResponseWriter, r *http.Request) error {
 		Priority:       query.Get("priority"),
 		AssigneeID:     query.Get("assignee_id"),
 		EraID:          query.Get("era_id"),
+		ModuleID:       query.Get("module_id"),
+		LabelID:        query.Get("label_id"),
+		Search:         query.Get("search"),
+		DueAfter:       query.Get("due_after"),
+		DueBefore:      query.Get("due_before"),
+		SortBy:         query.Get("sort_by"),
+		SortOrder:      query.Get("sort_order"),
 	}
 	items, total, err := h.svc.ListWorkItems(r.Context(), h.auth.Actor(r.Context()), r.PathValue("project_id"), filter,
 		application.PageRequest{Limit: q.PageSize, Offset: q.Offset()})
@@ -79,12 +86,16 @@ type createWorkItemRequest struct {
 	StatusID       *string  `json:"status_id"`
 	ParentID       *string  `json:"parent_id"`
 	EraID          *string  `json:"era_id"`
+	ModuleID       *string  `json:"module_id"`
 	AssigneeID     *string  `json:"assignee_id"`
 	Title          string   `json:"title"`
 	Description    string   `json:"description"`
 	Priority       string   `json:"priority"`
+	Position       *float64 `json:"position"`
 	StoryPoints    *float64 `json:"story_points"`
 	Hours          *float64 `json:"hours"`
+	StartDate      *string  `json:"start_date"`
+	DueDate        *string  `json:"due_date"`
 }
 
 func (h *WorkItemHandler) create(w http.ResponseWriter, r *http.Request) error {
@@ -98,12 +109,16 @@ func (h *WorkItemHandler) create(w http.ResponseWriter, r *http.Request) error {
 		StatusID:       req.StatusID,
 		ParentID:       req.ParentID,
 		EraID:          req.EraID,
+		ModuleID:       req.ModuleID,
 		AssigneeID:     req.AssigneeID,
 		Title:          req.Title,
 		Description:    req.Description,
 		Priority:       req.Priority,
+		Position:       req.Position,
 		StoryPoints:    req.StoryPoints,
 		Hours:          req.Hours,
+		StartDate:      req.StartDate,
+		DueDate:        req.DueDate,
 	})
 	if err != nil {
 		return mapError(err)
@@ -144,15 +159,21 @@ func (n nullableField[T]) optional() application.Optional[T] {
 }
 
 type updateWorkItemRequest struct {
-	Title          *string                `json:"title"`
-	Description    *string                `json:"description"`
-	Priority       *string                `json:"priority"`
-	WorkItemTypeID *string                `json:"work_item_type_id"`
-	ParentID       nullableField[string]  `json:"parent_id"`
-	EraID          nullableField[string]  `json:"era_id"`
-	AssigneeID     nullableField[string]  `json:"assignee_id"`
-	StoryPoints    nullableField[float64] `json:"story_points"`
-	Hours          nullableField[float64] `json:"hours"`
+	Title            *string                `json:"title"`
+	Description      *string                `json:"description"`
+	Priority         *string                `json:"priority"`
+	Position         *float64               `json:"position"`
+	BeforeWorkItemID *string                `json:"before_work_item_id"`
+	AfterWorkItemID  *string                `json:"after_work_item_id"`
+	WorkItemTypeID   *string                `json:"work_item_type_id"`
+	ParentID         nullableField[string]  `json:"parent_id"`
+	EraID            nullableField[string]  `json:"era_id"`
+	ModuleID         nullableField[string]  `json:"module_id"`
+	AssigneeID       nullableField[string]  `json:"assignee_id"`
+	StoryPoints      nullableField[float64] `json:"story_points"`
+	Hours            nullableField[float64] `json:"hours"`
+	StartDate        nullableField[string]  `json:"start_date"`
+	DueDate          nullableField[string]  `json:"due_date"`
 }
 
 func (h *WorkItemHandler) update(w http.ResponseWriter, r *http.Request) error {
@@ -161,16 +182,22 @@ func (h *WorkItemHandler) update(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	item, err := h.svc.UpdateWorkItem(r.Context(), h.auth.Actor(r.Context()), application.UpdateWorkItemInput{
-		ID:             r.PathValue("work_item_id"),
-		Title:          req.Title,
-		Description:    req.Description,
-		Priority:       req.Priority,
-		WorkItemTypeID: req.WorkItemTypeID,
-		ParentID:       req.ParentID.optional(),
-		EraID:          req.EraID.optional(),
-		AssigneeID:     req.AssigneeID.optional(),
-		StoryPoints:    req.StoryPoints.optional(),
-		Hours:          req.Hours.optional(),
+		ID:               r.PathValue("work_item_id"),
+		Title:            req.Title,
+		Description:      req.Description,
+		Priority:         req.Priority,
+		Position:         req.Position,
+		BeforeWorkItemID: req.BeforeWorkItemID,
+		AfterWorkItemID:  req.AfterWorkItemID,
+		WorkItemTypeID:   req.WorkItemTypeID,
+		ParentID:         req.ParentID.optional(),
+		EraID:            req.EraID.optional(),
+		ModuleID:         req.ModuleID.optional(),
+		AssigneeID:       req.AssigneeID.optional(),
+		StoryPoints:      req.StoryPoints.optional(),
+		Hours:            req.Hours.optional(),
+		StartDate:        req.StartDate.optional(),
+		DueDate:          req.DueDate.optional(),
 	})
 	if err != nil {
 		return mapError(err)
@@ -179,7 +206,10 @@ func (h *WorkItemHandler) update(w http.ResponseWriter, r *http.Request) error {
 }
 
 type transitionWorkItemRequest struct {
-	StatusID string `json:"status_id"`
+	StatusID         string   `json:"status_id"`
+	Position         *float64 `json:"position"`
+	BeforeWorkItemID *string  `json:"before_work_item_id"`
+	AfterWorkItemID  *string  `json:"after_work_item_id"`
 }
 
 func (h *WorkItemHandler) transition(w http.ResponseWriter, r *http.Request) error {
@@ -187,7 +217,15 @@ func (h *WorkItemHandler) transition(w http.ResponseWriter, r *http.Request) err
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
 		return err
 	}
-	item, err := h.svc.TransitionWorkItem(r.Context(), h.auth.Actor(r.Context()), r.PathValue("work_item_id"), req.StatusID)
+	item, err := h.svc.TransitionWorkItemWithPlacement(r.Context(), h.auth.Actor(r.Context()), application.TransitionWorkItemInput{
+		ID:       r.PathValue("work_item_id"),
+		StatusID: req.StatusID,
+		Placement: application.PlacementInput{
+			Position:         req.Position,
+			BeforeWorkItemID: req.BeforeWorkItemID,
+			AfterWorkItemID:  req.AfterWorkItemID,
+		},
+	})
 	if err != nil {
 		return mapError(err)
 	}
@@ -210,14 +248,18 @@ type workItemResponse struct {
 	StatusID         domain.StatusID       `json:"status_id"`
 	ParentID         *domain.WorkItemID    `json:"parent_id"`
 	EraID            *domain.EraID         `json:"era_id"`
+	ModuleID         *domain.ModuleID      `json:"module_id"`
 	AssigneeID       *domain.UserID        `json:"assignee_id"`
 	AssigneeUsername string                `json:"assignee_username,omitempty"`
 	AssigneeName     string                `json:"assignee_name,omitempty"`
 	Title            string                `json:"title"`
 	Description      string                `json:"description"`
 	Priority         domain.Priority       `json:"priority"`
+	Position         float64               `json:"position"`
 	StoryPoints      *float64              `json:"story_points"`
 	Hours            *float64              `json:"hours"`
+	StartDate        *string               `json:"start_date"`
+	DueDate          *string               `json:"due_date"`
 	CreatedBy        domain.UserID         `json:"created_by"`
 	CreatedAt        time.Time             `json:"created_at"`
 	UpdatedAt        time.Time             `json:"updated_at"`
@@ -233,14 +275,18 @@ func toWorkItemResponse(w domain.WorkItem) workItemResponse {
 		StatusID:         w.StatusID,
 		ParentID:         w.ParentID,
 		EraID:            w.EraID,
+		ModuleID:         w.ModuleID,
 		AssigneeID:       w.AssigneeID,
 		AssigneeUsername: w.AssigneeUsername,
 		AssigneeName:     w.AssigneeName,
 		Title:            w.Title,
 		Description:      w.Description,
 		Priority:         w.Priority,
+		Position:         w.Position,
 		StoryPoints:      w.StoryPoints,
 		Hours:            w.Hours,
+		StartDate:        domain.FormatOptionalDate(w.StartDate),
+		DueDate:          domain.FormatOptionalDate(w.DueDate),
 		CreatedBy:        w.CreatedBy,
 		CreatedAt:        w.CreatedAt,
 		UpdatedAt:        w.UpdatedAt,

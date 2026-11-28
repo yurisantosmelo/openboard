@@ -55,7 +55,7 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer) error {
 	memberships := setupOrganizationMemberships(logger, pool, identity, identitySvc)
 	workspaces := setupWorkspacesWithGrace(logger, pool, identity, cfg.DeletionGracePeriod)
 	workspaceMemberships := setupWorkspaceMemberships(logger, pool, identity)
-	work := setupWorkWithGrace(logger, pool, identity, cfg.DeletionGracePeriod)
+	work := setupWorkWithOptions(logger, pool, identity, cfg.DeletionGracePeriod, cfg.AttachmentsDir)
 
 	var lc net.ListenConfig
 	ln, err := lc.Listen(ctx, "tcp", cfg.HTTPAddr)

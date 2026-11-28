@@ -28,6 +28,22 @@ var workFieldErrors = []fieldRule{
 	{domain.ErrInvalidStatusName, httpx.FieldError{Field: "name", Code: "invalid", Message: domain.ErrInvalidStatusName.Error()}},
 	{domain.ErrInvalidStatusGroup, httpx.FieldError{Field: "status_group", Code: "invalid", Message: domain.ErrInvalidStatusGroup.Error()}},
 	{domain.ErrInvalidPosition, httpx.FieldError{Field: "position", Code: "invalid", Message: domain.ErrInvalidPosition.Error()}},
+	{domain.ErrInvalidWorkItemPosition, httpx.FieldError{Field: "position", Code: "invalid", Message: domain.ErrInvalidWorkItemPosition.Error()}},
+	{domain.ErrInvalidPlacement, httpx.FieldError{Field: "position", Code: "invalid", Message: domain.ErrInvalidPlacement.Error()}},
+	{domain.ErrInvalidWorkItemDates, httpx.FieldError{Field: "dates", Code: "invalid", Message: domain.ErrInvalidWorkItemDates.Error()}},
+	{domain.ErrInvalidSortBy, httpx.FieldError{Field: "sort_by", Code: "invalid", Message: domain.ErrInvalidSortBy.Error()}},
+	{domain.ErrInvalidSortOrder, httpx.FieldError{Field: "sort_order", Code: "invalid", Message: domain.ErrInvalidSortOrder.Error()}},
+	{domain.ErrInvalidSearch, httpx.FieldError{Field: "search", Code: "invalid", Message: domain.ErrInvalidSearch.Error()}},
+	{domain.ErrInvalidLabelName, httpx.FieldError{Field: "name", Code: "invalid", Message: domain.ErrInvalidLabelName.Error()}},
+	{domain.ErrInvalidLabelColor, httpx.FieldError{Field: "color", Code: "invalid", Message: domain.ErrInvalidLabelColor.Error()}},
+	{domain.ErrInvalidLabelRef, httpx.FieldError{Field: "label_id", Code: "invalid", Message: domain.ErrInvalidLabelRef.Error()}},
+	{domain.ErrInvalidCommentBody, httpx.FieldError{Field: "body", Code: "invalid", Message: domain.ErrInvalidCommentBody.Error()}},
+	{domain.ErrInvalidAttachmentFilename, httpx.FieldError{Field: "filename", Code: "invalid", Message: domain.ErrInvalidAttachmentFilename.Error()}},
+	{domain.ErrAttachmentEmpty, httpx.FieldError{Field: "file", Code: "empty", Message: domain.ErrAttachmentEmpty.Error()}},
+	{domain.ErrInvalidModuleName, httpx.FieldError{Field: "name", Code: "invalid", Message: domain.ErrInvalidModuleName.Error()}},
+	{domain.ErrInvalidModuleStatus, httpx.FieldError{Field: "status", Code: "invalid", Message: domain.ErrInvalidModuleStatus.Error()}},
+	{domain.ErrInvalidModuleDates, httpx.FieldError{Field: "dates", Code: "invalid", Message: domain.ErrInvalidModuleDates.Error()}},
+	{domain.ErrInvalidModuleRef, httpx.FieldError{Field: "module_id", Code: "invalid", Message: domain.ErrInvalidModuleRef.Error()}},
 	{domain.ErrMinimumStatusGroupRequired, httpx.FieldError{Field: "status_group", Code: "minimum_required", Message: domain.ErrMinimumStatusGroupRequired.Error()}},
 	{domain.ErrInvalidReplacementStatus, httpx.FieldError{Field: "replacement_status_id", Code: "invalid", Message: domain.ErrInvalidReplacementStatus.Error()}},
 	{domain.ErrInvalidWorkItemTypeName, httpx.FieldError{Field: "name", Code: "invalid", Message: domain.ErrInvalidWorkItemTypeName.Error()}},
@@ -74,6 +90,9 @@ var conflictErrors = []struct {
 	{domain.ErrTeamAssignmentExists, "team-assignment-exists", "User is already assigned to this Team"},
 	{domain.ErrProjectTeamExists, "project-team-exists", "Team is already associated with this Project"},
 	{domain.ErrProjectReadOnly, "project-read-only", "Project or Workspace is archived and read-only"},
+	{domain.ErrLabelNameInUse, "label-name-taken", "Label name already in use"},
+	{domain.ErrWorkItemLabelExists, "work-item-label-exists", "Label is already attached to this Work Item"},
+	{domain.ErrModuleNameInUse, "module-name-taken", "Module name already in use"},
 }
 
 var notFoundErrors = []error{
@@ -88,9 +107,16 @@ var notFoundErrors = []error{
 	domain.ErrTeamNotFound,
 	domain.ErrTeamAssignmentNotFound,
 	domain.ErrProjectTeamNotFound,
+	domain.ErrLabelNotFound,
+	domain.ErrCommentNotFound,
+	domain.ErrAttachmentNotFound,
+	domain.ErrModuleNotFound,
 }
 
 func mapError(err error) error {
+	if errors.Is(err, domain.ErrAttachmentTooLarge) {
+		return &httpx.Error{Status: http.StatusRequestEntityTooLarge, Slug: "attachment-too-large", Title: "Attachment exceeds size limit"}
+	}
 	if errors.Is(err, domain.ErrForbidden) {
 		return &httpx.Error{Status: http.StatusForbidden, Slug: "forbidden", Title: "Not allowed"}
 	}

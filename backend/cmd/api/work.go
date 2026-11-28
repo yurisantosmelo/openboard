@@ -19,17 +19,22 @@ import (
 	workapp "github.com/elyosemite/openboard/backend/internal/work/application"
 	workdomain "github.com/elyosemite/openboard/backend/internal/work/domain"
 	workhttp "github.com/elyosemite/openboard/backend/internal/work/http"
+	workfilestore "github.com/elyosemite/openboard/backend/internal/work/infrastructure/filestore"
 	workpostgres "github.com/elyosemite/openboard/backend/internal/work/infrastructure/postgres"
 )
 
 type workModule struct {
-	projects  *workhttp.Handler
-	workflow  *workhttp.WorkflowHandler
-	workItems *workhttp.WorkItemHandler
-	links     *workhttp.LinkHandler
-	eras      *workhttp.EraHandler
-	views     *workhttp.ViewHandler
-	teams     *workhttp.TeamHandler
+	projects    *workhttp.Handler
+	workflow    *workhttp.WorkflowHandler
+	workItems   *workhttp.WorkItemHandler
+	links       *workhttp.LinkHandler
+	eras        *workhttp.EraHandler
+	views       *workhttp.ViewHandler
+	teams       *workhttp.TeamHandler
+	labels      *workhttp.LabelHandler
+	comments    *workhttp.CommentHandler
+	attachments *workhttp.AttachmentHandler
+	modules     *workhttp.ModuleHandler
 }
 
 func (m workModule) Register(mux *http.ServeMux) {
@@ -40,15 +45,19 @@ func (m workModule) Register(mux *http.ServeMux) {
 	m.eras.Register(mux)
 	m.views.Register(mux)
 	m.teams.Register(mux)
+	m.labels.Register(mux)
+	m.comments.Register(mux)
+	m.attachments.Register(mux)
+	m.modules.Register(mux)
 }
 
 // setupWork wires the Work Management core domain module, checking Workspace
 // access through the Organization module and User active status through identity.
 func setupWork(logger *slog.Logger, pool *pgxpool.Pool, identity *identityhttp.Handler) module {
-	return setupWorkWithGrace(logger, pool, identity, 0)
+	return setupWorkWithOptions(logger, pool, identity, 0, "./data/attachments")
 }
 
-func setupWorkWithGrace(logger *slog.Logger, pool *pgxpool.Pool, identity *identityhttp.Handler, grace time.Duration) module {
+func setupWorkWithOptions(logger *slog.Logger, pool *pgxpool.Pool, identity *identityhttp.Handler, grace time.Duration, attachmentsDir string) module {
 	wsRepo := orgpostgres.NewWorkspaces(pool)
 	workspaces := orgapp.NewWorkspaceService(wsRepo)
 	access := workspaceAccessAdapter{
@@ -63,18 +72,28 @@ func setupWorkWithGrace(logger *slog.Logger, pool *pgxpool.Pool, identity *ident
 	erasRepo := workpostgres.NewEras(pool)
 	viewsRepo := workpostgres.NewViews(pool)
 	teamsRepo := workpostgres.NewTeams(pool)
+	labelsRepo := workpostgres.NewLabels(pool)
+	commentsRepo := workpostgres.NewComments(pool)
+	attachmentsRepo := workpostgres.NewAttachments(pool)
+	attachmentsStore := workfilestore.NewLocal(attachmentsDir)
+	modulesRepo := workpostgres.NewModules(pool)
 	auth := workhttp.Auth{Authenticated: identity.Authenticated, Actor: workActorOf}
 	workItemSvc := workapp.NewWorkItemService(projectsRepo, workItemsRepo, access, access).
 		WithTransitionRules(workflowRepo).
-		WithEras(erasRepo)
+		WithEras(erasRepo).
+		WithModules(modulesRepo)
 	return workModule{
-		projects:  workhttp.NewHandler(workapp.NewService(projectsRepo, access).WithDeletionGracePeriod(grace), auth, logger),
-		workflow:  workhttp.NewWorkflowHandler(workapp.NewWorkflowService(projectsRepo, workflowRepo, access), auth, logger),
-		workItems: workhttp.NewWorkItemHandler(workItemSvc, auth, logger),
-		links:     workhttp.NewLinkHandler(workapp.NewLinkService(projectsRepo, workItemsRepo, linksRepo, access), auth, logger),
-		eras:      workhttp.NewEraHandler(workapp.NewEraService(projectsRepo, erasRepo, access), auth, logger),
-		views:     workhttp.NewViewHandler(workapp.NewViewService(projectsRepo, viewsRepo, access), auth, logger),
-		teams:     workhttp.NewTeamHandler(workapp.NewTeamService(projectsRepo, teamsRepo, access, access), auth, logger),
+		projects:    workhttp.NewHandler(workapp.NewService(projectsRepo, access).WithDeletionGracePeriod(grace), auth, logger),
+		workflow:    workhttp.NewWorkflowHandler(workapp.NewWorkflowService(projectsRepo, workflowRepo, access), auth, logger),
+		workItems:   workhttp.NewWorkItemHandler(workItemSvc, auth, logger),
+		links:       workhttp.NewLinkHandler(workapp.NewLinkService(projectsRepo, workItemsRepo, linksRepo, access), auth, logger),
+		eras:        workhttp.NewEraHandler(workapp.NewEraService(projectsRepo, erasRepo, access), auth, logger),
+		views:       workhttp.NewViewHandler(workapp.NewViewService(projectsRepo, viewsRepo, access), auth, logger),
+		teams:       workhttp.NewTeamHandler(workapp.NewTeamService(projectsRepo, teamsRepo, access, access), auth, logger),
+		labels:      workhttp.NewLabelHandler(workapp.NewLabelService(projectsRepo, workItemsRepo, labelsRepo, access), auth, logger),
+		comments:    workhttp.NewCommentHandler(workapp.NewCommentService(projectsRepo, workItemsRepo, commentsRepo, access), auth, logger),
+		attachments: workhttp.NewAttachmentHandler(workapp.NewAttachmentService(projectsRepo, workItemsRepo, attachmentsRepo, attachmentsStore, access), auth, logger),
+		modules:     workhttp.NewModuleHandler(workapp.NewModuleService(projectsRepo, modulesRepo, access), auth, logger),
 	}
 }
 
